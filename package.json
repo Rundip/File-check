@@ -1,0 +1,36 @@
+{
+  "name": "doc-check",
+  "version": "1.0.0",
+  "description": "필수 서류 체크 프로그램",
+  "main": "main.js",
+  "author": "doc-check",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.0.1",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.doccheck.app",
+    "productName": "DocCheck",
+    "compression": "store",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "build/icon.ico"
+    ],
+    "compression": "normal",
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "필수서류체크.exe"
+    }
+  }
+}

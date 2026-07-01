@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Local Claude settings
+.claude/settings.local.json
+
+# OS files
+Thumbs.db
+.DS_Store
