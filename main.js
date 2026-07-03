@@ -3,6 +3,20 @@ const path = require('path');
 const fsp = require('fs').promises;
 const { execFile } = require('child_process');
 
+// Track every child process we spawn so the app can guarantee they are all
+// terminated on shutdown. Without this, a lingering child (or its still-open
+// stdio pipes) can keep the process/event loop alive after the window closes.
+const activeChildren = new Set();
+
+// Kill any child processes still running. Called on shutdown so no orphaned
+// helper processes are left behind in memory.
+function killActiveChildren() {
+  for (const child of activeChildren) {
+    try { child.kill(); } catch (e) { /* already gone */ }
+  }
+  activeChildren.clear();
+}
+
 // Tell Windows Explorer to refresh the given directories. Node's fs operations
 // don't always fire a shell change notification, so already-open Explorer windows
 // can miss a move/copy until the user presses F5. SHChangeNotify forces the update.
@@ -20,12 +34,16 @@ function notifyExplorer(dirs) {
       "$t::SHChangeNotify(0x1000,0x1005,$h,[IntPtr]::Zero);" +   // SHCNE_UPDATEDIR, SHCNF_PATHW|SHCNF_FLUSH
       "[Runtime.InteropServices.Marshal]::FreeHGlobal($h)}";
   try {
+    // stdio: 'ignore' so no stdout/stderr pipes are held open by the parent
+    // (open pipes keep the event loop alive and delay a clean exit).
     const child = execFile(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps],
-      { windowsHide: true }
+      { windowsHide: true, stdio: 'ignore' }
     );
+    activeChildren.add(child);
     child.on('error', () => {});
+    child.on('exit', () => activeChildren.delete(child));
     child.unref();
   } catch (e) { /* best-effort refresh */ }
 }
@@ -140,7 +158,7 @@ async function uniqueDest(dest) {
   return candidate;
 }
 
-let win;
+let win = null;
 function createWindow() {
   win = new BrowserWindow({
     width: 1280,
@@ -155,6 +173,9 @@ function createWindow() {
     },
   });
   win.loadFile('index.html');
+  // Release the reference to the destroyed window so it can be garbage-collected
+  // and window-all-closed fires cleanly.
+  win.on('closed', () => { win = null; });
 }
 
 ipcMain.handle('pick-folders', async (evt, mode) => {
@@ -257,5 +278,26 @@ ipcMain.handle('read-folder', async (evt, fullPath) => {
 });
 
 app.whenReady().then(createWindow);
+
+// When the last window is closed, quit the app. On Windows/Linux this must
+// terminate the whole process (no menu-bar-resident behaviour like macOS).
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+
+// Clean up all spawned resources before the process exits, so no child
+// processes or destroyed windows are left behind in memory.
+app.on('before-quit', () => {
+  killActiveChildren();
+  for (const w of BrowserWindow.getAllWindows()) {
+    try { w.destroy(); } catch (e) { /* already destroyed */ }
+  }
+});
+
+// Safety net: guarantee the process actually terminates. If something (a hung
+// child, a stuck handle) keeps the event loop alive after quit begins, force a
+// hard exit so the process never lingers in memory.
+app.on('will-quit', () => {
+  killActiveChildren();
+  setTimeout(() => app.exit(0), 2000).unref();
+});
