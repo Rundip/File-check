@@ -457,6 +457,231 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .toast.err { background: var(--missing); }
+
+  /* ===== Keyword syntax help ===== */
+  .kw-help {
+    margin-top: 12px;
+    border: 1px solid var(--hairline-soft);
+    border-radius: var(--r-sm);
+    background: var(--surface-soft);
+    font-size: 12.5px;
+    overflow: hidden;
+  }
+  .kw-help > summary {
+    cursor: pointer;
+    padding: 9px 12px;
+    font-weight: 600;
+    color: var(--body);
+    list-style: none;
+  }
+  .kw-help > summary::-webkit-details-marker { display: none; }
+  .kw-help > summary::before { content: '▸ '; color: var(--muted-soft); }
+  .kw-help[open] > summary::before { content: '▾ '; }
+  .kw-help .kh-body { padding: 0 12px 12px; color: var(--muted); line-height: 1.65; }
+  .kw-help code {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 12px;
+    color: var(--ink);
+    font-family: 'Consolas', 'D2Coding', monospace;
+  }
+  .kw-help .kh-row { margin-top: 6px; }
+  .chip.invalid { border-color: var(--missing); background: var(--missing-soft); color: var(--missing); }
+  .chip .kw-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    border-radius: var(--r-full);
+    padding: 1px 6px;
+    margin-left: 2px;
+    background: var(--surface-strong);
+    color: var(--muted);
+  }
+  .chip .kw-badge.alias { background: #e6f0ff; color: #1a56b8; }
+  .chip .kw-badge.excl { background: var(--missing-soft); color: var(--missing); }
+  .chip .kw-badge.ext { background: #fff1dd; color: #a8621a; }
+
+  /* ===== Toolbar extras ===== */
+  .toolbar-2 {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    margin: -14px 0 28px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--hairline);
+  }
+  .toolbar-2 .grow { flex: 1; }
+  .mini-select, .mini-input {
+    height: 38px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--canvas);
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    padding: 0 10px;
+    outline: none;
+  }
+  .mini-input { width: 190px; }
+  .mini-input:focus, .mini-select:focus { border-color: var(--ink); }
+  .btn-mini {
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--canvas);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    color: var(--ink); cursor: pointer;
+  }
+  .btn-mini:hover { background: var(--surface-soft); }
+  .btn-mini:disabled { color: var(--muted-soft); border-color: var(--hairline); cursor: not-allowed; background: var(--canvas); }
+  .filter-count { font-size: 12.5px; color: var(--muted); }
+
+  /* ===== Warnings / issues ===== */
+  .warn-bar {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: #fff8e6;
+    border: 1px solid #f0d9a0;
+    border-radius: var(--r-sm);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #7a5410;
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+  .warn-bar .wb-ico { flex-shrink: 0; font-size: 15px; line-height: 1.3; }
+  .warn-bar b { color: #5c3f0c; }
+  .warn-bar ul { margin: 6px 0 0; padding-left: 18px; }
+  .warn-bar li { margin-bottom: 2px; }
+  .warn-bar .wb-close {
+    margin-left: auto; flex-shrink: 0;
+    background: none; border: none; cursor: pointer;
+    color: #a8813a; font-size: 15px; line-height: 1; padding: 2px 4px;
+  }
+
+  .restore-bar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: var(--surface-soft);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-sm);
+    padding: 12px 16px;
+    font-size: 13.5px;
+    color: var(--body);
+    margin-bottom: 20px;
+  }
+  .restore-bar .grow { flex: 1; }
+
+  .cell-mark.suspect { background: #fff1d6; color: #b26a00; }
+  .warn-badge {
+    position: absolute; top: 4px; left: 6px;
+    font-size: 11px; line-height: 1;
+  }
+  .cell { position: relative; }
+  .dot.y { background: #e0951a; }
+
+  /* ===== Modal ===== */
+  .modal-back {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 3000;
+    padding: 24px;
+  }
+  .modal {
+    background: var(--canvas);
+    border-radius: var(--r-md);
+    box-shadow: rgba(0,0,0,0.25) 0 12px 40px 0;
+    width: 100%; max-width: 720px;
+    max-height: 88vh;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 20px 24px 14px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .modal-head h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+  .modal-head .mh-close {
+    margin-left: auto; background: none; border: none; cursor: pointer;
+    font-size: 18px; color: var(--muted); line-height: 1; padding: 4px 6px; border-radius: var(--r-sm);
+  }
+  .modal-head .mh-close:hover { background: var(--surface-soft); color: var(--ink); }
+  .modal-body { padding: 20px 24px; overflow-y: auto; font-size: 13.5px; color: var(--body); line-height: 1.6; }
+  .modal-foot {
+    padding: 14px 24px 20px;
+    border-top: 1px solid var(--hairline);
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .modal-foot .grow { flex: 1; }
+  .modal-body textarea {
+    width: 100%;
+    min-height: 240px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    padding: 12px;
+    font-family: 'Consolas', 'D2Coding', 'Malgun Gothic', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink);
+    resize: vertical;
+    outline: none;
+  }
+  .modal-body textarea:focus { border-color: var(--ink); }
+
+  /* rename preview */
+  .rn-tokens { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .rn-token {
+    border: 1px solid var(--hairline);
+    background: var(--surface-soft);
+    border-radius: var(--r-full);
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--body);
+    font-family: 'Consolas', 'D2Coding', monospace;
+  }
+  .rn-token:hover { border-color: var(--ink); background: var(--canvas); }
+  .rn-preview {
+    margin-top: 14px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-sm);
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .rn-preview table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .rn-preview th {
+    text-align: left; padding: 8px 12px;
+    background: var(--surface-soft);
+    color: var(--muted); font-weight: 600;
+    position: sticky; top: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .rn-preview td { padding: 7px 12px; border-bottom: 1px solid var(--hairline-soft); vertical-align: top; word-break: break-all; }
+  .rn-preview tr:last-child td { border-bottom: none; }
+  .rn-preview .to { color: var(--found); font-weight: 600; }
+  .rn-preview .same { color: var(--muted-soft); }
+  .rn-note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .rn-note.err { color: var(--missing); }
+
+  /* ===== Drop overlay ===== */
+  .drop-overlay {
+    position: fixed; inset: 0;
+    background: rgba(255,56,92,0.06);
+    border: 3px dashed var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 4000;
+    pointer-events: none;
+    font-size: 20px; font-weight: 600; color: var(--primary);
+    backdrop-filter: blur(1px);
+  }
+  .drop-overlay .do-inner {
+    background: var(--canvas);
+    border-radius: var(--r-md);
+    padding: 22px 34px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .drop-overlay .do-sub { font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -499,9 +724,29 @@
       <div class="chips" id="kwChips"></div>
       <div class="empty-hint" id="kwEmpty">아직 추가된 키워드가 없습니다.</div>
 
+      <details class="kw-help">
+        <summary>고급 입력법 — 동의어 · 제외어 · 확장자</summary>
+        <div class="kh-body">
+          <div class="kh-row"><code>사업자등록증*사업자 등록증*사업자등록증명원</code><br />
+            <b>동의어(*)</b> — 셋 중 <b>하나라도</b> 있으면 "있음". 표는 열 하나로 유지됩니다.</div>
+          <div class="kh-row"><code>계약서 -샘플 -양식</code><br />
+            <b>제외어(-)</b> — "계약서"를 포함하되 <b>샘플·양식</b>이 든 파일은 제외합니다.</div>
+          <div class="kh-row"><code>통장사본:pdf,jpg</code><br />
+            <b>확장자(:)</b> — 해당 확장자만 인정합니다. 한글 파일로 낸 가짜 스캔본을 걸러냅니다.</div>
+          <div class="kh-row" style="margin-top:10px; color:var(--muted-soft)">
+            셋을 함께 써도 됩니다 — <code>주민등록등본*초본 -샘플:pdf</code><br />
+            여러 개를 한 번에 넣을 땐 쉼표(,)로 구분하세요.<br />
+            <code>*</code> 는 파일 이름에 쓸 수 없는 문자라 실제 파일명과 겹치지 않습니다.</div>
+        </div>
+      </details>
+
       <div class="preset-block">
         <div class="preset-head">
           <h3>키워드 세트</h3>
+          <div class="btn-group" style="gap:6px; margin-left:auto">
+            <button class="btn-mini" id="exportPresetBtn" title="세트를 JSON 파일로 백업합니다">내보내기</button>
+            <button class="btn-mini" id="importPresetBtn" title="다른 PC에서 백업한 JSON을 불러옵니다">가져오기</button>
+          </div>
         </div>
         <p class="sub" style="margin:0 0 12px">자주 쓰는 키워드 묶음을 저장하고 한 번에 불러오세요.</p>
         <div class="kw-row" style="margin-bottom:6px">
@@ -528,8 +773,34 @@
       <input type="checkbox" id="includeZip" checked />
       압축파일(.zip) 내부 포함
     </label>
+    <label class="checkbox" title="띄어쓰기, _ - . ( ) 같은 구분기호를 무시하고 비교합니다. '사업자 등록증'과 '사업자등록증'을 같게 봅니다.">
+      <input type="checkbox" id="looseMatch" checked />
+      띄어쓰기·기호 무시
+    </label>
     <span class="grow"></span>
     <button class="btn-ghost" id="resetBtn">전체 초기화</button>
+  </div>
+
+  <div class="toolbar-2">
+    <input type="text" class="mini-input" id="folderSearch" placeholder="🔍 폴더 이름 검색" />
+    <select class="mini-select" id="sortMode">
+      <option value="none">정렬: 추가한 순서</option>
+      <option value="scoreAsc">정렬: 미비 많은 순</option>
+      <option value="scoreDesc">정렬: 완료율 높은 순</option>
+      <option value="nameAsc">정렬: 이름 오름차순</option>
+      <option value="nameDesc">정렬: 이름 내림차순</option>
+    </select>
+    <label class="checkbox" title="필수 항목이 하나라도 빠진 폴더만 표시합니다.">
+      <input type="checkbox" id="onlyIncomplete" />
+      미완료만 보기
+    </label>
+    <label class="checkbox" title="같은 키워드에 파일이 2개 이상 잡힌 폴더만 표시합니다.">
+      <input type="checkbox" id="onlyDup" />
+      중복만 보기
+    </label>
+    <span class="filter-count" id="filterCount"></span>
+    <span class="grow"></span>
+    <button class="btn-mini" id="rescanBtn" title="디스크를 다시 읽어 표를 갱신합니다 (F5)">↻ 다시 검사</button>
   </div>
 
   <!-- 결과 -->
@@ -540,16 +811,26 @@
         <div class="legend">
           <span><i class="dot g"></i> 있음</span>
           <span><i class="dot r"></i> 없음</span>
+          <span><i class="dot y"></i> 확인 필요(0바이트)</span>
         </div>
         <div class="btn-group" style="gap:8px;">
+          <button class="btn-ghost" id="missingListBtn" disabled title="폴더별 누락 항목을 문장으로 만들어 메일·메신저에 바로 붙여넣습니다">📝 미비 목록</button>
           <button class="btn-ghost" id="copyTableBtn" disabled>📋 복사하기</button>
-          <button class="btn-primary" id="exportExcelBtn" disabled>⬇ 엑셀 다운로드</button>
+          <button class="btn-ghost" id="exportCsvBtn" disabled>⬇ CSV</button>
+          <button class="btn-primary" id="exportExcelBtn" disabled>⬇ 엑셀(.xlsx)</button>
         </div>
       </div>
     </div>
     <div id="results"></div>
   </section>
 
+</div>
+
+<div class="drop-overlay" id="dropOverlay" style="display:none">
+  <div class="do-inner">
+    폴더를 여기에 놓으세요
+    <div class="do-sub">여러 폴더를 한 번에 끌어다 놓을 수 있습니다.</div>
+  </div>
 </div>
 
 <script>
@@ -693,6 +974,7 @@
     state.folders = state.folders.filter(f => f.id !== id);
     renderFolders();
     renderResults();
+    saveSession();
   }
 
   function renderFolders() {
@@ -710,7 +992,7 @@
           </svg>
         </span>
         <span class="fi-name${f.fullPath ? ' openable' : ''}" title="${escapeHtml(f.fullPath || f.name)}">${escapeHtml(f.name)}</span>
-        <span class="fi-meta">파일 ${f.files.length}개${(() => { const z = f.files.filter(x => x.fromZip).length; return z ? ` · 압축내부 ${z}` : ''; })()}</span>
+        <span class="fi-meta">파일 ${f.files.length}개${(() => { const z = f.files.filter(x => x.fromZip).length; return z ? ` · 압축내부 ${z}` : ''; })()}${(f.issues && f.issues.length) ? ` · <span style="color:#b26a00" title="읽지 못한 압축파일·폴더 ${f.issues.length}건">⚠️ ${f.issues.length}</span>` : ''}</span>
         <button class="x" title="삭제">✕</button>`;
       item.querySelector('.x').addEventListener('click', () => removeFolder(f.id));
       if (f.fullPath) {
@@ -722,31 +1004,95 @@
     }
   }
 
+  // ===== Keyword parsing =====
+  // A keyword is stored as the raw string the user typed, and parsed on demand:
+  //   가*나   -> aliases (OR)      : either spelling counts as present
+  //   -단어    -> exclusion         : reject files containing it
+  //   :pdf,jpg -> extension filter  : only those extensions count
+  // '*' is illegal in Windows filenames, so it can never collide with real text.
+  // Storing the raw string keeps saved presets forward/backward compatible.
+  const kwCache = new Map();
+
+  function parseKeyword(raw) {
+    if (kwCache.has(raw)) return kwCache.get(raw);
+    let s = String(raw);
+
+    // trailing ":ext1,ext2" — only ASCII/dot/comma so Korean text is never eaten
+    let exts = [];
+    const extM = s.match(/:\s*([A-Za-z0-9.,\s]+)$/);
+    if (extM) {
+      const list = extM[1].split(',').map(x => x.trim().replace(/^\./, '').toLowerCase()).filter(Boolean);
+      if (list.length) { exts = list; s = s.slice(0, extM.index); }
+    }
+
+    // whitespace-delimited "-word" tokens are exclusions
+    const excludes = [];
+    s = s.replace(/(^|\s)-(\S+)/g, (m, pre, word) => { excludes.push(word); return pre; });
+
+    const aliases = s.split('*').map(x => x.trim()).filter(Boolean);
+    const parsed = {
+      raw,
+      aliases,
+      excludes,
+      exts,
+      label: aliases[0] || raw,
+      valid: aliases.length > 0,
+    };
+    kwCache.set(raw, parsed);
+    return parsed;
+  }
+
+  // Fold away case and (optionally) the separators people type inconsistently,
+  // so "사업자 등록증", "사업자_등록증" and "사업자등록증" all compare equal.
+  function normalize(s, cs, loose) {
+    let t = cs ? String(s) : String(s).toLowerCase();
+    if (loose) t = t.replace(/[\s_\-.()\[\]{}·・~]/g, '');
+    return t;
+  }
+
   // ===== Keyword handling =====
   $('addKwBtn').addEventListener('click', addKeyword);
   $('kwInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); addKeyword(); }
   });
 
+  // Split a batch entry on commas, but keep ":pdf,jpg" extension lists together.
+  function splitBatch(val) {
+    const raw = val.split(/[,\n]/).map(s => s.trim());
+    const out = [];
+    for (const frag of raw) {
+      const prev = out[out.length - 1];
+      const isBareExt = /^[A-Za-z0-9]{1,5}$/.test(frag);
+      if (prev && isBareExt && /:\s*[A-Za-z0-9.,\s]+$/.test(prev)) out[out.length - 1] = prev + ',' + frag;
+      else if (frag) out.push(frag);
+    }
+    return out;
+  }
+
   function addKeyword() {
     const input = $('kwInput');
     const val = input.value.trim();
     if (!val) return;
-    // split on comma to allow batch add
-    const parts = val.split(',').map(s => s.trim()).filter(Boolean);
-    for (const p of parts) {
-      if (!state.keywords.includes(p)) state.keywords.push(p);
+    let added = 0, skipped = 0;
+    for (const p of splitBatch(val)) {
+      if (!parseKeyword(p).valid) { skipped++; continue; }
+      if (state.keywords.includes(p)) { skipped++; continue; }
+      state.keywords.push(p);
+      added++;
     }
     input.value = '';
     input.focus();
+    if (!added && skipped) showToast('이미 있거나 인식할 수 없는 키워드입니다.', true);
     renderKeywords();
     renderResults();
+    saveSession();
   }
 
   function removeKeyword(kw) {
     state.keywords = state.keywords.filter(k => k !== kw);
     renderKeywords();
     renderResults();
+    saveSession();
   }
 
   function renderKeywords() {
@@ -754,18 +1100,36 @@
     wrap.innerHTML = '';
     $('kwEmpty').style.display = state.keywords.length ? 'none' : 'block';
     for (const kw of state.keywords) {
+      const k = parseKeyword(kw);
       const chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.innerHTML = `<span>${escapeHtml(kw)}</span><button class="x" title="삭제">✕</button>`;
+      chip.className = 'chip' + (k.valid ? '' : ' invalid');
+      let badges = '';
+      if (k.aliases.length > 1) badges += `<span class="kw-badge alias" title="동의어: ${escapeHtml(k.aliases.join(', '))}">또는 ${k.aliases.length - 1}</span>`;
+      if (k.excludes.length) badges += `<span class="kw-badge excl" title="제외: ${escapeHtml(k.excludes.join(', '))}">제외 ${k.excludes.length}</span>`;
+      if (k.exts.length) badges += `<span class="kw-badge ext" title="확장자 제한: ${escapeHtml(k.exts.join(', '))}">.${escapeHtml(k.exts.join('/'))}</span>`;
+      chip.title = k.valid ? kw : '검색어가 없습니다. 제외어(-)만으로는 검사할 수 없습니다.';
+      chip.innerHTML = `<span>${escapeHtml(k.label)}</span>${badges}<button class="x" title="삭제">✕</button>`;
       chip.querySelector('.x').addEventListener('click', () => removeKeyword(kw));
       wrap.appendChild(chip);
     }
   }
 
   // ===== options =====
-  $('caseSensitive').addEventListener('change', renderResults);
-  $('recursive').addEventListener('change', renderResults);
-  $('includeZip').addEventListener('change', renderResults);
+  ['caseSensitive', 'recursive', 'includeZip', 'looseMatch'].forEach(id => {
+    $(id).addEventListener('change', () => { renderResults(); saveSession(); });
+  });
+  // Filters only affect what is displayed, so they never touch the session.
+  ['onlyIncomplete', 'onlyDup'].forEach(id => $(id).addEventListener('change', renderResults));
+  $('sortMode').addEventListener('change', renderResults);
+  // Debounced: re-matching every folder on each keystroke is noticeable once
+  // there are a hundred folders.
+  let searchTimer = null;
+  $('folderSearch').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderResults, 140);
+  });
+  $('rescanBtn').addEventListener('click', () => rescanAllFolders(true));
+
   let resetArmed = false, resetTimer = null;
   $('resetBtn').addEventListener('click', () => {
     const btn = $('resetBtn');
@@ -789,9 +1153,11 @@
     btn.style.color = '';
     state.folders = [];
     state.keywords = [];
+    issuesDismissed = false;
     renderFolders();
     renderKeywords();
     renderResults();
+    saveSession();
   });
 
   // ===== Open folder in Explorer =====
@@ -804,23 +1170,95 @@
   }
 
   // ===== matching ===== (returns matched file objects)
+  // Options are read once per render into `opts` rather than per cell, so a
+  // 100-folder x 20-keyword table doesn't hit the DOM 2000 times.
+  let opts = { cs: false, recursive: true, includeZip: true, loose: true };
+  function syncOptions() {
+    opts = {
+      cs: $('caseSensitive').checked,
+      recursive: $('recursive').checked,
+      includeZip: $('includeZip').checked,
+      loose: $('looseMatch').checked,
+    };
+  }
+
   function matchInFolder(folder, keyword) {
-    const cs = $('caseSensitive').checked;
-    const recursive = $('recursive').checked;
-    const includeZip = $('includeZip').checked;
-    const kw = cs ? keyword : keyword.toLowerCase();
+    const k = parseKeyword(keyword);
+    if (!k.valid) return [];
+    const aliases = k.aliases.map(a => normalize(a, opts.cs, opts.loose)).filter(Boolean);
+    const excludes = k.excludes.map(a => normalize(a, opts.cs, opts.loose)).filter(Boolean);
     const matches = [];
     for (const file of folder.files) {
-      if (file.fromZip && !includeZip) continue;
-      if (!recursive && !file.fromZip) {
+      if (file.fromZip && !opts.includeZip) continue;
+      if (!opts.recursive && !file.fromZip) {
         // only files directly in the folder root: path = folderName/file.name (one slash)
         const depth = (file.path.match(/\//g) || []).length;
         if (depth > 1) continue;
       }
-      const name = cs ? file.name : file.name.toLowerCase();
-      if (name.includes(kw)) matches.push(file);
+      if (k.exts.length) {
+        const dot = file.name.lastIndexOf('.');
+        if (dot < 0) continue;
+        if (!k.exts.includes(file.name.slice(dot + 1).toLowerCase())) continue;
+      }
+      const name = normalize(file.name, opts.cs, opts.loose);
+      if (!aliases.some(a => name.includes(a))) continue;
+      if (excludes.some(x => name.includes(x))) continue;
+      matches.push(file);
     }
     return matches; // [] when none
+  }
+
+  // Single source of truth for the table, the exports and the missing-list.
+  // Previously render and export each re-implemented the same loop.
+  function computeRows() {
+    syncOptions();
+    const total = state.keywords.length;
+    return state.folders.map(folder => {
+      let found = 0, dupCount = 0, suspectCount = 0;
+      const cells = state.keywords.map(kw => {
+        const matched = matchInFolder(folder, kw);
+        const absList = [...new Set(matched.map(f => f.abs).filter(Boolean))];
+        // Every match is a 0-byte file: present in name only, worthless in practice.
+        const suspect = matched.length > 0 && matched.every(f => f.size === 0);
+        if (matched.length) found++;
+        if (matched.length > 1) dupCount++;
+        if (suspect) suspectCount++;
+        return { kw, matched, absList, found: matched.length > 0, dup: matched.length > 1, suspect };
+      });
+      return {
+        folder, cells, found, total,
+        complete: total > 0 && found === total,
+        dupCount, suspectCount,
+      };
+    });
+  }
+
+  // Apply the search / filter / sort controls to the computed rows.
+  function visibleRows(rows) {
+    const q = $('folderSearch').value.trim().toLowerCase();
+    const onlyIncomplete = $('onlyIncomplete').checked;
+    const onlyDup = $('onlyDup').checked;
+    let out = rows.filter(r => {
+      if (q && !r.folder.name.toLowerCase().includes(q)) return false;
+      if (onlyIncomplete && r.complete) return false;
+      if (onlyDup && !r.dupCount) return false;
+      return true;
+    });
+    const mode = $('sortMode').value;
+    const byName = (a, b) => a.folder.name.localeCompare(b.folder.name, 'ko');
+    if (mode === 'scoreAsc') out = [...out].sort((a, b) => (a.found - b.found) || byName(a, b));
+    else if (mode === 'scoreDesc') out = [...out].sort((a, b) => (b.found - a.found) || byName(a, b));
+    else if (mode === 'nameAsc') out = [...out].sort(byName);
+    else if (mode === 'nameDesc') out = [...out].sort((a, b) => byName(b, a));
+    return out;
+  }
+
+  function fmtSize(n) {
+    if (n < 0) return '크기 알 수 없음';
+    if (n === 0) return '0바이트 (빈 파일)';
+    if (n < 1024) return n + 'B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + 'KB';
+    return (n / 1024 / 1024).toFixed(1) + 'MB';
   }
 
   // ===== Selection + native drag state =====
@@ -876,16 +1314,35 @@
     paintSelection();
   }
 
-  // Re-scan all tracked folders (refresh the table after a move/copy).
-  async function rescanAllFolders() {
-    if (!window.docCheck) return;
-    for (const f of state.folders) {
-      if (!f.fullPath) continue;
-      const u = await window.docCheck.readFolder(f.fullPath);
-      if (u) f.files = u.files;
+  // Re-scan all tracked folders — after a move/copy/rename, and from the
+  // "다시 검사" button when files were added outside the app.
+  let rescanning = false;
+  async function rescanAllFolders(announce) {
+    if (!window.docCheck || rescanning) return;
+    rescanning = true;
+    const btn = $('rescanBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '↻ 검사 중…'; }
+    try {
+      const targets = state.folders.filter(f => f.fullPath);
+      const results = await Promise.all(targets.map(f => window.docCheck.readFolder(f.fullPath)));
+      let gone = 0;
+      targets.forEach((f, i) => {
+        const u = results[i];
+        if (u) { f.files = u.files; f.issues = u.issues || []; }
+        else { gone++; }
+      });
+      issuesDismissed = false;
+      renderFolders();
+      renderResults();
+      if (announce) {
+        showToast(gone
+          ? `다시 검사했습니다. ${gone}개 폴더를 찾을 수 없습니다.`
+          : `다시 검사했습니다. (폴더 ${targets.length}개)`, !!gone);
+      }
+    } finally {
+      rescanning = false;
+      if (btn) { btn.textContent = '↻ 다시 검사'; btn.disabled = !state.folders.length; }
     }
-    renderFolders();
-    renderResults();
   }
 
   async function transferSelected(mode) {
@@ -911,17 +1368,43 @@
     if (!n) return;
     ctxEl = document.createElement('div');
     ctxEl.className = 'ctx-menu';
+    const renameable = collectSelectedRenameTargets().length;
     ctxEl.innerHTML = `
       <div class="ctx-head">${n}개 파일 선택됨</div>
       <button class="ctx-item" data-act="move"><span class="ci">➡️</span> 다른 폴더로 <b>이동</b>…</button>
-      <button class="ctx-item" data-act="copy"><span class="ci">📄</span> 다른 폴더로 <b>복사</b>…</button>`;
+      <button class="ctx-item" data-act="copy"><span class="ci">📄</span> 다른 폴더로 <b>복사</b>…</button>
+      <button class="ctx-item" data-act="rename"${renameable ? '' : ' disabled style="opacity:.45;cursor:not-allowed"'}>
+        <span class="ci">✏️</span> 지정값으로 <b>이름변경</b>…${renameable ? '' : ' (압축 내부 제외)'}</button>`;
     document.body.appendChild(ctxEl);
     const rect = ctxEl.getBoundingClientRect();
     ctxEl.style.left = Math.min(x, window.innerWidth - rect.width - 8) + 'px';
     ctxEl.style.top = Math.min(y, window.innerHeight - rect.height - 8) + 'px';
     ctxEl.querySelectorAll('.ctx-item').forEach(btn => {
-      btn.addEventListener('click', () => { const act = btn.dataset.act; hideCtxMenu(); transferSelected(act); });
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        const act = btn.dataset.act;
+        hideCtxMenu();
+        if (act === 'rename') openRenameDialog();
+        else transferSelected(act);
+      });
     });
+  }
+
+  // Files eligible for rename: real files on disk. A zip-internal match points
+  // at the containing .zip, so renaming it would rename the archive instead.
+  function collectSelectedRenameTargets() {
+    const seen = new Set();
+    const out = [];
+    for (const key of selection) {
+      const m = cellMatrix[key];
+      if (!m) continue;
+      for (const f of m.files) {
+        if (f.fromZip || !f.abs || seen.has(f.abs)) continue;
+        seen.add(f.abs);
+        out.push({ file: f, folder: m.folder, keyword: m.keyword });
+      }
+    }
+    return out;
   }
 
   function wireResults() {
@@ -962,51 +1445,105 @@
     });
   }
 
+  const ISSUE_LABEL = {
+    'zip64': 'ZIP64 형식이라 내부를 읽지 못했습니다 (4GB 초과 또는 항목 65,535개 초과)',
+    'not-zip': '확장자는 .zip이지만 zip 형식이 아닙니다',
+    'unreadable': '파일이 손상되었거나 열 수 없습니다',
+    'empty-zip': '0바이트 빈 압축파일입니다',
+    'unsupported-archive': '지원하지 않는 압축 형식입니다 (.zip만 내부를 읽습니다)',
+    'unreadable-dir': '폴더를 읽을 수 없습니다 (권한 확인 필요)',
+  };
+
+  // Archives we could not look inside are the one failure mode the user cannot
+  // see in the table — the documents inside them silently read as "없음".
+  function renderIssueBanner() {
+    const all = [];
+    for (const f of state.folders) {
+      for (const it of (f.issues || [])) all.push({ folder: f.name, ...it });
+    }
+    if (!all.length || issuesDismissed) return '';
+    const shown = all.slice(0, 8);
+    const items = shown.map(it =>
+      `<li><b>${escapeHtml(it.path)}</b> — ${escapeHtml(ISSUE_LABEL[it.reason] || it.reason)}</li>`).join('');
+    const more = all.length > shown.length ? `<li>… 외 ${all.length - shown.length}건</li>` : '';
+    return `<div class="warn-bar" id="issueBar">
+      <span class="wb-ico">⚠️</span>
+      <div><b>읽지 못한 압축파일·폴더가 ${all.length}건 있습니다.</b> 그 안의 서류는 검사되지 않아 "없음"으로 표시될 수 있습니다.
+      <ul>${items}${more}</ul></div>
+      <button class="wb-close" id="issueClose" title="닫기">✕</button>
+    </div>`;
+  }
+  let issuesDismissed = false;
+
   function renderResults() {
     const container = $('results');
     selection = new Set();
     cellMatrix = {};
 
     const hasData = state.folders.length && state.keywords.length;
-    const expBtn = $('exportExcelBtn'), cpyBtn = $('copyTableBtn');
-    if (expBtn) expBtn.disabled = !hasData;
-    if (cpyBtn) cpyBtn.disabled = !hasData;
+    ['exportExcelBtn', 'exportCsvBtn', 'copyTableBtn', 'missingListBtn'].forEach(id => {
+      const b = $(id); if (b) b.disabled = !hasData;
+    });
+    const rescan = $('rescanBtn');
+    if (rescan) rescan.disabled = !interactive || !state.folders.length;
 
     if (!hasData) {
-      container.innerHTML = `<div class="results-empty">폴더와 키워드를 모두 추가하면 결과 표가 여기에 표시됩니다.</div>`;
+      $('filterCount').textContent = '';
+      container.innerHTML = renderIssueBanner()
+        + `<div class="results-empty">폴더와 키워드를 모두 추가하면 결과 표가 여기에 표시됩니다.</div>`;
+      wireIssueBar();
       return;
     }
 
-    let html = '';
+    const allRows = computeRows();
+    const rows = visibleRows(allRows);
+    const hidden = allRows.length - rows.length;
+    $('filterCount').textContent = hidden
+      ? `${rows.length}개 표시 · ${hidden}개 숨김`
+      : `${allRows.length}개 폴더`;
+
+    let html = renderIssueBanner();
     if (interactive) html += `<div id="selInfo" class="sel-info" style="display:none"></div>`;
+
+    if (!rows.length) {
+      container.innerHTML = html + `<div class="results-empty">조건에 맞는 폴더가 없습니다. 검색어나 필터를 해제해 보세요.</div>`;
+      wireIssueBar();
+      return;
+    }
+
     html += '<div class="table-wrap"><table><thead><tr>';
     html += '<th class="folder-col">폴더</th>';
     for (const kw of state.keywords) {
-      html += `<th>${escapeHtml(kw)}</th>`;
+      const k = parseKeyword(kw);
+      html += `<th title="${escapeHtml(kw)}">${escapeHtml(k.label)}</th>`;
     }
     html += '<th>완료율</th></tr></thead><tbody>';
 
-    state.folders.forEach((folder, rowIdx) => {
+    rows.forEach((row, rowIdx) => {
+      const folder = row.folder;
       const nameCls = 'folder-name' + (folder.fullPath ? ' openable' : '');
       const pathAttr = folder.fullPath ? ` data-path="${escapeHtml(folder.fullPath)}"` : '';
       const nameTitle = folder.fullPath ? `클릭하면 탐색기로 열기: ${escapeHtml(folder.fullPath)}` : escapeHtml(folder.name);
       html += `<tr><td class="folder-col"><span class="${nameCls}"${pathAttr} title="${nameTitle}">${escapeHtml(folder.name)}</span><span class="folder-meta">파일 ${folder.files.length}개</span></td>`;
-      let foundCount = 0;
-      state.keywords.forEach((kw, colIdx) => {
-        const matched = matchInFolder(folder, kw);
-        if (matched.length) {
-          foundCount++;
-          const absList = [...new Set(matched.map(f => f.abs).filter(Boolean))];
-          if (interactive && absList.length) cellMatrix[rcKey(rowIdx, colIdx)] = { files: matched, absList };
-          const names = matched.map(f => f.fromZip ? f.name + ' (압축 내부)' : f.name);
-          const tip = `일치 파일 ${matched.length}개:\n` + names.join('\n')
-            + (interactive && absList.length ? '\n\n(클릭/드래그로 선택 후 우클릭 → 이동·복사)' : '');
+
+      row.cells.forEach((cell, colIdx) => {
+        if (cell.found) {
+          const { matched, absList } = cell;
+          if (interactive && absList.length) {
+            cellMatrix[rcKey(rowIdx, colIdx)] = { files: matched, absList, folder, keyword: cell.kw };
+          }
+          const names = matched.map(f =>
+            `${f.name}${f.fromZip ? ' (압축 내부)' : ''} — ${fmtSize(f.size)}`);
+          let tip = `일치 파일 ${matched.length}개:\n` + names.join('\n');
+          if (cell.suspect) tip += '\n\n⚠️ 내용이 비어 있는 0바이트 파일입니다. 실제 서류인지 확인하세요.';
+          if (interactive && absList.length) tip += '\n\n(클릭/드래그로 선택 후 우클릭 → 이동·복사·이름변경)';
           const badge = matched.length > 1 ? `<span class="dup-badge">${matched.length}</span>` : '';
+          const warn = cell.suspect ? `<span class="warn-badge" title="0바이트 파일">⚠️</span>` : '';
           const sel = (interactive && absList.length) ? ' selectable' : '';
           html += `<td class="cell found-cell${sel} has-tip" data-r="${rowIdx}" data-c="${colIdx}" title="${escapeHtml(tip)}">
-            <span class="cell-mark found">
+            <span class="cell-mark ${cell.suspect ? 'suspect' : 'found'}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-            </span>${badge}</td>`;
+            </span>${badge}${warn}</td>`;
         } else {
           html += `<td class="cell" title="일치하는 파일 없음">
             <span class="cell-mark missing">
@@ -1014,14 +1551,22 @@
             </span></td>`;
         }
       });
-      const total = state.keywords.length;
-      const complete = foundCount === total;
-      html += `<td><span class="row-score ${complete ? 'complete' : ''}">${foundCount} / ${total}</span></td></tr>`;
+      html += `<td><span class="row-score ${row.complete ? 'complete' : ''}">${row.found} / ${row.total}</span></td></tr>`;
     });
 
     html += '</tbody></table></div>';
     container.innerHTML = html;
+    wireIssueBar();
     wireResults();
+  }
+
+  function wireIssueBar() {
+    const btn = document.getElementById('issueClose');
+    if (btn) btn.addEventListener('click', () => {
+      issuesDismissed = true;
+      const bar = document.getElementById('issueBar');
+      if (bar) bar.remove();
+    });
   }
 
   // ===== Keyword presets (saved sets) =====
@@ -1029,13 +1574,65 @@
   let presets = [];               // in-memory source of truth (works even if storage is blocked)
   let msgTimer = null;
 
+  // Presets live in two places: localStorage (works in the browser) and a JSON
+  // file in userData (survives even when the portable .exe is moved or the
+  // renderer's storage is cleared). The file wins on load when it has content.
   function persistPresets() {
     try { localStorage.setItem(PRESET_KEY, JSON.stringify(presets)); } catch (e) { /* storage blocked — keep in memory */ }
+    if (window.docCheck) window.docCheck.storeSet('presets', presets);
   }
-  function initPresets() {
+
+  async function initPresets() {
     try { presets = JSON.parse(localStorage.getItem(PRESET_KEY)) || []; }
     catch (e) { presets = []; }
+    if (window.docCheck) {
+      try {
+        const fromFile = await window.docCheck.storeGet('presets');
+        if (Array.isArray(fromFile) && fromFile.length) presets = fromFile;
+      } catch (e) { /* keep whatever localStorage had */ }
+    }
   }
+
+  // Accept both a bare array and the wrapper we write, and drop anything that
+  // isn't a { name, keywords[] } record.
+  function normalizePresetImport(data) {
+    const arr = Array.isArray(data) ? data : (data && Array.isArray(data.presets) ? data.presets : null);
+    if (!arr) return null;
+    return arr
+      .filter(p => p && typeof p.name === 'string' && Array.isArray(p.keywords))
+      .map(p => ({ name: p.name, keywords: p.keywords.map(String).filter(Boolean) }))
+      .filter(p => p.name && p.keywords.length);
+  }
+
+  $('exportPresetBtn').addEventListener('click', async () => {
+    if (!presets.length) { showPresetMsg('내보낼 세트가 없습니다.', true); return; }
+    const payload = { app: 'doc-check', version: 1, exportedAt: new Date().toISOString(), presets };
+    if (window.docCheck) {
+      const res = await window.docCheck.exportJson({ data: payload, defaultName: `키워드세트_${stamp()}.json` });
+      if (!res || res.canceled) return;
+      showPresetMsg(res.error ? '내보내기 실패: ' + res.error : `${presets.length}개 세트를 저장했습니다.`, !!res.error);
+    } else {
+      await saveBytes(new TextEncoder().encode(JSON.stringify(payload, null, 2)),
+        `키워드세트_${stamp()}.json`, 'application/json');
+    }
+  });
+
+  $('importPresetBtn').addEventListener('click', async () => {
+    if (!window.docCheck) { showPresetMsg('데스크톱 앱에서만 가져올 수 있습니다.', true); return; }
+    const res = await window.docCheck.importJson();
+    if (!res || res.canceled) return;
+    if (res.error) { showPresetMsg('가져오기 실패: ' + res.error, true); return; }
+    const incoming = normalizePresetImport(res.data);
+    if (!incoming || !incoming.length) { showPresetMsg('세트를 찾을 수 없는 파일입니다.', true); return; }
+    let added = 0, replaced = 0;
+    for (const p of incoming) {
+      const idx = presets.findIndex(x => x.name === p.name);
+      if (idx >= 0) { presets[idx] = p; replaced++; } else { presets.push(p); added++; }
+    }
+    persistPresets();
+    renderPresets();
+    showPresetMsg(`가져왔습니다 — 새로 ${added}개${replaced ? `, 덮어씀 ${replaced}개` : ''}.`);
+  });
 
   function showPresetMsg(text, isErr) {
     const el = $('presetMsg');
@@ -1106,21 +1703,254 @@
   }
 
   // ===== Export / Copy (Excel) =====
+  // What a single result cell says in an export: state + the filenames that
+  // caused it, so the person receiving the file can verify without the app.
+  function cellText(cell) {
+    if (!cell.found) return '없음';
+    const names = cell.matched.map(f => f.name + (f.fromZip ? '(압축내부)' : ''));
+    const head = (cell.suspect ? '확인필요' : '있음') + (cell.matched.length > 1 ? `(${cell.matched.length})` : '');
+    return head + ' · ' + names.join('; ');
+  }
+
   // Build a 2D array of the current result table: header row + one row per folder.
+  // Exports follow the on-screen filters/sort — what you see is what you send.
   function buildExportRows() {
-    const header = ['폴더', ...state.keywords, '완료율'];
-    const rows = [header];
-    const total = state.keywords.length;
-    for (const folder of state.folders) {
-      let found = 0;
-      const cells = state.keywords.map(kw => {
-        const matched = matchInFolder(folder, kw);
-        if (matched.length) { found++; return '있음'; }
-        return '없음';
-      });
-      rows.push([folder.name, ...cells, `${found} / ${total}`]);
+    const rows = [['폴더', ...state.keywords.map(k => parseKeyword(k).label), '완료율', '누락 항목']];
+    const data = visibleRows(computeRows());
+    for (const r of data) {
+      const missing = r.cells.filter(c => !c.found).map(c => parseKeyword(c.kw).label);
+      rows.push([
+        r.folder.name,
+        ...r.cells.map(cellText),
+        `${r.found} / ${r.total}`,
+        missing.join(', '),
+      ]);
     }
-    return rows;
+    return { rows, data };
+  }
+
+  function stamp() { return new Date().toISOString().slice(0, 10); }
+
+  // Save bytes through the native dialog when running as the desktop app so the
+  // user picks the location; fall back to a browser download otherwise.
+  async function saveBytes(bytes, defaultName, mime, filters) {
+    if (window.docCheck && window.docCheck.saveFile) {
+      const res = await window.docCheck.saveFile({ data: bytes, defaultName, filters });
+      if (!res || res.canceled) return false;
+      if (res.error) { showToast('저장 실패: ' + res.error, true); return false; }
+      showToast('저장했습니다: ' + res.filePath);
+      return true;
+    }
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = defaultName;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('파일을 저장했습니다.');
+    return true;
+  }
+
+  // ---- Minimal .xlsx writer (stored/uncompressed zip + SpreadsheetML) ----
+  // Gives the report real Excel colors, a frozen header and autofilter, which a
+  // CSV cannot carry.
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(buf) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function zipStore(entries) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    for (const e of entries) {
+      const nameBytes = enc.encode(e.name);
+      const data = e.data;
+      const crc = crc32(data);
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);       // version needed
+      dv.setUint16(6, 0x0800, true);   // UTF-8 filename flag
+      dv.setUint16(8, 0, true);        // method: store
+      dv.setUint16(10, 0, true);       // mod time
+      dv.setUint16(12, 0x0021, true);  // mod date = 1980-01-01
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, data.length, true);
+      dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameBytes.length, true);
+      dv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+      parts.push(lh, data);
+      central.push({ nameBytes, crc, size: data.length, offset });
+      offset += lh.length + data.length;
+    }
+    const cdParts = [];
+    let cdSize = 0;
+    for (const c of central) {
+      const ch = new Uint8Array(46 + c.nameBytes.length);
+      const dv = new DataView(ch.buffer);
+      dv.setUint32(0, 0x02014b50, true);
+      dv.setUint16(4, 20, true);       // version made by
+      dv.setUint16(6, 20, true);       // version needed
+      dv.setUint16(8, 0x0800, true);
+      dv.setUint16(10, 0, true);
+      dv.setUint16(12, 0, true);
+      dv.setUint16(14, 0x0021, true);
+      dv.setUint32(16, c.crc, true);
+      dv.setUint32(20, c.size, true);
+      dv.setUint32(24, c.size, true);
+      dv.setUint16(28, c.nameBytes.length, true);
+      dv.setUint16(30, 0, true);       // extra len
+      dv.setUint16(32, 0, true);       // comment len
+      dv.setUint16(34, 0, true);       // disk start
+      dv.setUint16(36, 0, true);       // internal attrs
+      dv.setUint32(38, 0, true);       // external attrs
+      dv.setUint32(42, c.offset, true);
+      ch.set(c.nameBytes, 46);
+      cdParts.push(ch);
+      cdSize += ch.length;
+    }
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, central.length, true);
+    ev.setUint16(10, central.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+
+    const all = [...parts, ...cdParts, eocd];
+    const total = all.reduce((n, p) => n + p.length, 0);
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const p of all) { out.set(p, pos); pos += p.length; }
+    return out;
+  }
+
+  function xmlEsc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]))
+      .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
+  }
+  function colLetter(n) {           // 1 -> A, 27 -> AA
+    let s = '';
+    while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+
+  function buildXlsx(rows, data) {
+    const enc = new TextEncoder();
+    const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const nCols = rows[0].length;
+    const lastCol = colLetter(nCols);
+
+    // style ids: 1 header, 2 found, 3 missing, 4 plain, 5 suspect, 6 score
+    const styles = XML + `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="5">
+<font><sz val="11"/><name val="맑은 고딕"/></font>
+<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font>
+<font><sz val="11"/><color rgb="FF00660A"/><name val="맑은 고딕"/></font>
+<font><b/><sz val="11"/><color rgb="FFB3261E"/><name val="맑은 고딕"/></font>
+<font><sz val="11"/><color rgb="FF8A5300"/><name val="맑은 고딕"/></font>
+</fonts>
+<fills count="6">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF222222"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFE7F6E7"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFDECEA"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFF1D6"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border><left style="thin"><color rgb="FFD9D9D9"/></left><right style="thin"><color rgb="FFD9D9D9"/></right><top style="thin"><color rgb="FFD9D9D9"/></top><bottom style="thin"><color rgb="FFD9D9D9"/></bottom><diagonal/></border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="7">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs>
+</styleSheet>`;
+
+    // Style each body cell from the same model the table uses.
+    const styleFor = (rowIdx, colIdx) => {
+      if (rowIdx === 0) return 1;
+      if (colIdx === 0) return 4;
+      if (colIdx === nCols - 1) return 4;              // 누락 항목
+      if (colIdx === nCols - 2) return 6;              // 완료율
+      const cell = data[rowIdx - 1].cells[colIdx - 1];
+      if (!cell) return 4;
+      if (!cell.found) return 3;
+      return cell.suspect ? 5 : 2;
+    };
+
+    let sheetRows = '';
+    rows.forEach((row, r) => {
+      let cs = '';
+      row.forEach((val, c) => {
+        const ref = colLetter(c + 1) + (r + 1);
+        cs += `<c r="${ref}" s="${styleFor(r, c)}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(val)}</t></is></c>`;
+      });
+      sheetRows += `<row r="${r + 1}">${cs}</row>`;
+    });
+
+    let cols = '<cols><col min="1" max="1" width="26" customWidth="1"/>';
+    if (nCols > 3) cols += `<col min="2" max="${nCols - 2}" width="24" customWidth="1"/>`;
+    cols += `<col min="${nCols - 1}" max="${nCols - 1}" width="10" customWidth="1"/>`;
+    cols += `<col min="${nCols}" max="${nCols}" width="30" customWidth="1"/></cols>`;
+
+    const sheet = XML + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="18"/>
+${cols}
+<sheetData>${sheetRows}</sheetData>
+<autoFilter ref="A1:${lastCol}${rows.length}"/>
+</worksheet>`;
+
+    const contentTypes = XML + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    const rels = XML + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const workbook = XML + `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets><sheet name="체크결과" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`;
+
+    const wbRels = XML + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    return zipStore([
+      { name: '[Content_Types].xml', data: enc.encode(contentTypes) },
+      { name: '_rels/.rels', data: enc.encode(rels) },
+      { name: 'xl/workbook.xml', data: enc.encode(workbook) },
+      { name: 'xl/_rels/workbook.xml.rels', data: enc.encode(wbRels) },
+      { name: 'xl/styles.xml', data: enc.encode(styles) },
+      { name: 'xl/worksheets/sheet1.xml', data: enc.encode(sheet) },
+    ]);
   }
 
   let toastTimer = null;
@@ -1141,54 +1971,247 @@
     toastTimer = setTimeout(() => { el.classList.remove('show'); }, 2200);
   }
 
-  // Download the table as a UTF-8 CSV (opens directly in Excel as a table).
-  function exportExcel() {
+  // Save a real .xlsx so the report carries colors, a frozen header and a filter.
+  async function exportExcel() {
     if (!state.folders.length || !state.keywords.length) return;
-    const rows = buildExportRows();
+    try {
+      const { rows, data } = buildExportRows();
+      const bytes = buildXlsx(rows, data);
+      await saveBytes(bytes, `필수서류체크_${stamp()}.xlsx`,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        [{ name: 'Excel 통합 문서', extensions: ['xlsx'] }]);
+    } catch (e) {
+      showToast('엑셀 파일을 만들지 못했습니다: ' + e.message, true);
+    }
+  }
+
+  // Plain UTF-8 CSV for systems that cannot take .xlsx.
+  async function exportCsv() {
+    if (!state.folders.length || !state.keywords.length) return;
+    const { rows } = buildExportRows();
     const esc = (v) => {
       const s = String(v);
       return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     const csv = rows.map(r => r.map(esc).join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const stamp = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `필수서류체크_${stamp}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('엑셀 파일을 저장했습니다.');
+    const bytes = new TextEncoder().encode('﻿' + csv);
+    await saveBytes(bytes, `필수서류체크_${stamp()}.csv`, 'text/csv;charset=utf-8;',
+      [{ name: 'CSV', extensions: ['csv'] }]);
   }
 
   // Copy the table as TSV so it pastes into Excel as a proper table.
   async function copyTable() {
     if (!state.folders.length || !state.keywords.length) return;
-    const rows = buildExportRows();
+    const { rows } = buildExportRows();
     // tabs separate cells, newlines separate rows -> Excel splits into a grid on paste
     const tsv = rows.map(r => r.map(c => String(c).replace(/[\t\r\n]/g, ' ')).join('\t')).join('\n');
-    try {
-      await navigator.clipboard.writeText(tsv);
-      showToast('복사했습니다. 엑셀에 붙여넣기(Ctrl+V) 하세요.');
-    } catch (e) {
-      // fallback for restricted clipboard contexts
-      const ta = document.createElement('textarea');
-      ta.value = tsv;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      let ok = false;
-      try { ok = document.execCommand('copy'); } catch (_) {}
-      document.body.removeChild(ta);
-      showToast(ok ? '복사했습니다. 엑셀에 붙여넣기(Ctrl+V) 하세요.' : '복사에 실패했습니다.', !ok);
-    }
+    const ok = await writeClipboard(tsv);
+    showToast(ok ? '복사했습니다. 엑셀에 붙여넣기(Ctrl+V) 하세요.' : '복사에 실패했습니다.', !ok);
   }
 
   $('exportExcelBtn').addEventListener('click', exportExcel);
+  $('exportCsvBtn').addEventListener('click', exportCsv);
   $('copyTableBtn').addEventListener('click', copyTable);
+  $('missingListBtn').addEventListener('click', openMissingList);
+
+  // ===== Modal =====
+  let modalEl = null;
+  function closeModal() { if (modalEl) { modalEl.remove(); modalEl = null; } }
+  function openModal(title, bodyHtml, footHtml) {
+    closeModal();
+    modalEl = document.createElement('div');
+    modalEl.className = 'modal-back';
+    modalEl.innerHTML = `<div class="modal">
+      <div class="modal-head"><h3>${escapeHtml(title)}</h3><button class="mh-close" title="닫기">✕</button></div>
+      <div class="modal-body">${bodyHtml}</div>
+      <div class="modal-foot">${footHtml}</div>
+    </div>`;
+    document.body.appendChild(modalEl);
+    modalEl.querySelector('.mh-close').addEventListener('click', closeModal);
+    modalEl.addEventListener('mousedown', (e) => { if (e.target === modalEl) closeModal(); });
+    return modalEl;
+  }
+
+  // ===== Missing-document summary =====
+  // The output people actually forward: one line per folder, ready to paste
+  // into an email or a messenger.
+  function buildMissingText() {
+    const data = visibleRows(computeRows());
+    const lines = [`[미비 서류 목록] ${new Date().toLocaleDateString('ko-KR')}`, ''];
+    const incomplete = data.filter(r => !r.complete);
+    const suspects = data.filter(r => r.suspectCount > 0);
+
+    if (!incomplete.length) {
+      lines.push(`전체 ${data.length}개 폴더 모두 필수 서류가 갖춰졌습니다.`);
+    } else {
+      for (const r of incomplete) {
+        const missing = r.cells.filter(c => !c.found).map(c => parseKeyword(c.kw).label);
+        lines.push(`· ${r.folder.name} — ${missing.join(', ')} 누락 (${r.found}/${r.total})`);
+      }
+      lines.push('', `총 ${data.length}개 중 ${incomplete.length}개 폴더에 누락이 있습니다.`);
+    }
+    if (suspects.length) {
+      lines.push('', '[확인 필요 — 0바이트 빈 파일]');
+      for (const r of suspects) {
+        const names = r.cells.filter(c => c.suspect).map(c => parseKeyword(c.kw).label);
+        lines.push(`· ${r.folder.name} — ${names.join(', ')}`);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function openMissingList() {
+    if (!state.folders.length || !state.keywords.length) return;
+    const text = buildMissingText();
+    openModal('미비 서류 목록',
+      `<p style="margin:0 0 10px; color:var(--muted)">현재 표에 보이는 폴더 기준입니다. 내용을 고친 뒤 복사해도 됩니다.</p>
+       <textarea id="missingText" spellcheck="false"></textarea>`,
+      `<span class="grow"></span>
+       <button class="btn-ghost" id="mlClose">닫기</button>
+       <button class="btn-primary" id="mlCopy">📋 복사하기</button>`);
+    const ta = document.getElementById('missingText');
+    ta.value = text;
+    document.getElementById('mlClose').addEventListener('click', closeModal);
+    document.getElementById('mlCopy').addEventListener('click', async () => {
+      const ok = await writeClipboard(ta.value);
+      showToast(ok ? '복사했습니다. 메일·메신저에 붙여넣으세요.' : '복사에 실패했습니다.', !ok);
+      if (ok) closeModal();
+    });
+  }
+
+  async function writeClipboard(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+
+  // ===== Batch rename to a per-keyword target name =====
+  const RENAME_KEY = 'docCheckRenamePattern_v1';
+  const RENAME_TOKENS = ['{폴더명}', '{키워드}', '{원본명}', '{확장자}', '{번호}', '{날짜}'];
+
+  function applyPattern(pattern, ctx) {
+    return pattern
+      .replace(/\{폴더명\}/g, ctx.folder)
+      .replace(/\{키워드\}/g, ctx.keyword)
+      .replace(/\{원본명\}/g, ctx.stem)
+      .replace(/\{확장자\}/g, ctx.ext)
+      .replace(/\{번호\}/g, ctx.index)
+      .replace(/\{날짜\}/g, stamp());
+  }
+
+  function renameTargets(pattern) {
+    const picked = collectSelectedRenameTargets();
+    // Number duplicates within the same folder+keyword group so {번호} is stable.
+    const counters = new Map();
+    return picked.map(p => {
+      const dot = p.file.name.lastIndexOf('.');
+      const stem = dot > 0 ? p.file.name.slice(0, dot) : p.file.name;
+      const ext = dot > 0 ? p.file.name.slice(dot + 1) : '';
+      const gkey = p.folder.name + '\u0000' + p.keyword;
+      const idx = (counters.get(gkey) || 0) + 1;
+      counters.set(gkey, idx);
+      const newName = applyPattern(pattern, {
+        folder: p.folder.name,
+        keyword: parseKeyword(p.keyword).label,
+        stem, ext,
+        index: String(idx),
+      }).trim();
+      return { abs: p.file.abs, oldName: p.file.name, newName, folder: p.folder.name };
+    });
+  }
+
+  function openRenameDialog() {
+    const picked = collectSelectedRenameTargets();
+    if (!picked.length) { showToast('이름을 바꿀 수 있는 파일이 없습니다. (압축 내부 파일은 제외됩니다)', true); return; }
+    let saved = '{폴더명}_{키워드}.{확장자}';
+    try { saved = localStorage.getItem(RENAME_KEY) || saved; } catch (e) {}
+
+    openModal(`지정값으로 이름변경 — ${picked.length}개 파일`,
+      `<label style="font-weight:600; display:block; margin-bottom:6px">새 이름 규칙</label>
+       <input type="text" class="kw-input" id="rnPattern" style="width:100%" />
+       <div class="rn-tokens">${RENAME_TOKENS.map(t => `<button class="rn-token" data-t="${t}">${t}</button>`).join('')}</div>
+       <div class="rn-note">토큰을 클릭하면 커서 위치에 삽입됩니다. <code style="font-size:12px">\\ / : * ? " &lt; &gt; |</code> 는 자동으로 <code style="font-size:12px">_</code> 로 바뀝니다.</div>
+       <div class="rn-preview" id="rnPreview"></div>
+       <div class="rn-note" id="rnWarn"></div>`,
+      `<span class="grow"></span>
+       <button class="btn-ghost" id="rnCancel">취소</button>
+       <button class="btn-primary" id="rnGo">이름변경 실행</button>`);
+
+    const input = document.getElementById('rnPattern');
+    input.value = saved;
+
+    function refresh() {
+      const targets = renameTargets(input.value);
+      const shown = targets.slice(0, 60);
+      document.getElementById('rnPreview').innerHTML =
+        `<table><thead><tr><th style="width:44%">현재 이름</th><th>바뀔 이름</th></tr></thead><tbody>` +
+        shown.map(t => {
+          const same = t.newName === t.oldName;
+          return `<tr><td>${escapeHtml(t.oldName)}<div style="color:var(--muted-soft)">${escapeHtml(t.folder)}</div></td>
+            <td class="${same ? 'same' : 'to'}">${t.newName ? escapeHtml(t.newName) : '(이름 없음)'}${same ? ' (변경 없음)' : ''}</td></tr>`;
+        }).join('') +
+        (targets.length > shown.length ? `<tr><td colspan="2" class="same">… 외 ${targets.length - shown.length}개</td></tr>` : '') +
+        `</tbody></table>`;
+
+      // Same target name twice in one folder is fine — the app appends " (1)" —
+      // but the user should know before, not after.
+      const byDir = new Map();
+      let clashes = 0;
+      for (const t of targets) {
+        const k = t.folder + '\u0000' + t.newName;
+        byDir.set(k, (byDir.get(k) || 0) + 1);
+      }
+      for (const v of byDir.values()) if (v > 1) clashes += v - 1;
+      const empty = targets.filter(t => !t.newName).length;
+      const warn = document.getElementById('rnWarn');
+      const msgs = [];
+      if (empty) msgs.push(`${empty}개는 새 이름이 비어 있어 건너뜁니다.`);
+      if (clashes) msgs.push(`이름이 겹치는 파일 ${clashes}개는 "(1)", "(2)"가 붙습니다.`);
+      warn.textContent = msgs.join(' ');
+      warn.className = 'rn-note' + (empty ? ' err' : '');
+      document.getElementById('rnGo').disabled = targets.length === 0;
+    }
+
+    input.addEventListener('input', refresh);
+    document.querySelectorAll('.rn-token').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.t;
+        const s = input.selectionStart ?? input.value.length;
+        const e = input.selectionEnd ?? s;
+        input.value = input.value.slice(0, s) + t + input.value.slice(e);
+        input.focus();
+        input.setSelectionRange(s + t.length, s + t.length);
+        refresh();
+      });
+    });
+    document.getElementById('rnCancel').addEventListener('click', closeModal);
+    document.getElementById('rnGo').addEventListener('click', async () => {
+      const items = renameTargets(input.value).filter(t => t.newName && t.newName !== t.oldName);
+      if (!items.length) { showToast('바뀌는 이름이 없습니다.', true); return; }
+      try { localStorage.setItem(RENAME_KEY, input.value); } catch (e) {}
+      closeModal();
+      const res = await window.docCheck.renameFiles({ items: items.map(t => ({ abs: t.abs, newName: t.newName })) });
+      if (!res || res.canceled) return;
+      let msg = `이름변경 완료: ${res.ok}개`;
+      if (res.skipped) msg += ` · 건너뜀 ${res.skipped}개`;
+      if (res.fail) msg += ` · 실패 ${res.fail}개`;
+      showToast(msg, !!res.fail);
+      if (res.errors && res.errors.length) alert('오류:\n' + res.errors.slice(0, 10).join('\n'));
+      await rescanAllFolders();
+    });
+
+    refresh();
+    input.focus();
+    input.select();
+  }
 
   // ===== utils =====
   function escapeHtml(s) {
@@ -1208,16 +2231,31 @@
         alert('선택한 폴더 안에 하위 폴더가 없습니다.\n"폴더 선택"으로 폴더들을 직접 고르세요.');
         return;
       }
-      for (const f of res.folders) {
-        state.folders.push({ id: state.nextFolderId++, name: f.name, files: f.files, fullPath: f.fullPath });
-      }
-      renderFolders();
-      renderResults();
+      addScannedFolders(res.folders);
     } catch (e) {
       alert('폴더를 읽는 중 오류가 발생했습니다: ' + e.message);
     } finally {
       ids.forEach(id => { $(id).disabled = false; });
     }
+  }
+
+  // Merge freshly scanned folders into state, skipping ones already listed so a
+  // repeated drop or pick doesn't create duplicate rows.
+  function addScannedFolders(folders) {
+    const known = new Set(state.folders.map(f => f.fullPath).filter(Boolean));
+    let added = 0, dup = 0;
+    for (const f of folders || []) {
+      if (f.fullPath && known.has(f.fullPath)) { dup++; continue; }
+      if (f.fullPath) known.add(f.fullPath);
+      state.folders.push({ id: state.nextFolderId++, name: f.name, files: f.files, fullPath: f.fullPath, issues: f.issues || [] });
+      added++;
+    }
+    issuesDismissed = false;
+    renderFolders();
+    renderResults();
+    saveSession();
+    if (dup) showToast(`이미 추가된 폴더 ${dup}개는 건너뛰었습니다.`);
+    return added;
   }
 
   if (window.docCheck) {
@@ -1247,14 +2285,128 @@
   document.addEventListener('click', hideCtxMenu);
   document.addEventListener('scroll', hideCtxMenu, true);
   window.addEventListener('blur', hideCtxMenu);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideCtxMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideCtxMenu(); closeModal(); } });
+
+  // ===== Keyboard shortcuts =====
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+    if (e.key === 'F5') { e.preventDefault(); rescanAllFolders(true); return; }
+    if (typing || modalEl) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('folderSearch').focus(); $('folderSearch').select(); }
+  });
+
+  // ===== Drag & drop folders onto the window =====
+  if (window.docCheck) {
+    const overlay = $('dropOverlay');
+    let dragDepth = 0;
+    const showOverlay = (on) => { overlay.style.display = on ? 'flex' : 'none'; };
+
+    window.addEventListener('dragenter', (e) => {
+      if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+      dragDepth++;
+      showOverlay(true);
+    });
+    window.addEventListener('dragover', (e) => {
+      if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
+    });
+    window.addEventListener('dragleave', () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) showOverlay(false);
+    });
+    window.addEventListener('drop', async (e) => {
+      if (!e.dataTransfer) return;
+      // Always swallow the drop: without this Chromium navigates the window to
+      // the dropped file and the app "disappears".
+      e.preventDefault();
+      dragDepth = 0;
+      showOverlay(false);
+      if (!e.dataTransfer.files.length) return;
+      const paths = [...e.dataTransfer.files]
+        .map(f => window.docCheck.getPathForFile(f))
+        .filter(Boolean);
+      if (!paths.length) return;
+      const res = await window.docCheck.addPaths(paths);
+      const added = addScannedFolders(res.folders);
+      if (res.skipped && res.skipped.length) {
+        showToast(`폴더가 아닌 항목 ${res.skipped.length}개는 무시했습니다.`, true);
+      } else if (added) {
+        showToast(`폴더 ${added}개를 추가했습니다.`);
+      }
+    });
+  }
+
+  // ===== Session (last folders / keywords / options) =====
+  // Saved to userData so closing the app doesn't throw away a long scan setup.
+  let sessionTimer = null;
+  function saveSession() {
+    if (!window.docCheck) return;
+    clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(() => {
+      window.docCheck.storeSet('session', {
+        savedAt: Date.now(),
+        folders: state.folders.map(f => f.fullPath).filter(Boolean),
+        keywords: [...state.keywords],
+        options: {
+          caseSensitive: $('caseSensitive').checked,
+          recursive: $('recursive').checked,
+          includeZip: $('includeZip').checked,
+          looseMatch: $('looseMatch').checked,
+        },
+      });
+    }, 400);
+  }
+
+  function showRestoreBar(session) {
+    const bar = document.createElement('div');
+    bar.className = 'restore-bar';
+    const when = new Date(session.savedAt || Date.now()).toLocaleString('ko-KR');
+    bar.innerHTML = `<span>이전 작업이 남아 있습니다 — 폴더 <b>${session.folders.length}</b>개 · 키워드 <b>${session.keywords.length}</b>개 <span style="color:var(--muted-soft)">(${escapeHtml(when)})</span></span>
+      <span class="grow"></span>
+      <button class="btn-mini" id="rsDismiss">무시</button>
+      <button class="btn-primary" id="rsGo" style="height:38px; padding:0 16px; font-size:13px">이어서 하기</button>`;
+    const anchor = document.querySelector('.panels');
+    anchor.parentNode.insertBefore(bar, anchor);
+    bar.querySelector('#rsDismiss').addEventListener('click', () => bar.remove());
+    bar.querySelector('#rsGo').addEventListener('click', async () => {
+      const btn = bar.querySelector('#rsGo');
+      btn.disabled = true; btn.textContent = '불러오는 중…';
+      try {
+        const o = session.options || {};
+        ['caseSensitive', 'recursive', 'includeZip', 'looseMatch'].forEach(id => {
+          if (typeof o[id] === 'boolean') $(id).checked = o[id];
+        });
+        state.keywords = (session.keywords || []).filter(k => parseKeyword(k).valid);
+        renderKeywords();
+        const res = await window.docCheck.addPaths(session.folders || []);
+        const added = addScannedFolders(res.folders);
+        const missing = (session.folders || []).length - added;
+        bar.remove();
+        showToast(missing > 0
+          ? `복원했습니다. ${missing}개 폴더는 찾을 수 없습니다.`
+          : '이전 작업을 복원했습니다.', missing > 0);
+      } catch (e) {
+        btn.disabled = false; btn.textContent = '이어서 하기';
+        showToast('복원에 실패했습니다: ' + e.message, true);
+      }
+    });
+  }
 
   // initial render
-  initPresets();
-  renderFolders();
-  renderKeywords();
-  renderPresets();
-  renderResults();
+  (async () => {
+    await initPresets();
+    renderFolders();
+    renderKeywords();
+    renderPresets();
+    renderResults();
+    if (window.docCheck) {
+      try {
+        const session = await window.docCheck.storeGet('session');
+        if (session && ((session.folders || []).length || (session.keywords || []).length)) {
+          showRestoreBar({ folders: session.folders || [], keywords: session.keywords || [], options: session.options, savedAt: session.savedAt });
+        }
+      } catch (e) { /* no session to restore */ }
+    }
+  })();
 </script>
 </body>
 </html>

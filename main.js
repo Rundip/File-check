@@ -53,13 +53,19 @@ const DRAG_ICON = nativeImage.createFromDataURL(
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 );
 
+// Archives we cannot look inside. Reported as an issue so the user knows the
+// documents in them were NOT checked, instead of silently counting as missing.
+const UNSUPPORTED_ARCHIVE = /\.(7z|rar|tar|gz|tgz|bz2|xz|alz|egg|iso)$/i;
+
 // ---- Read filenames inside a .zip by parsing its central directory (no decompression) ----
+// Returns { entries: [{ name, size }] } on success, or { entries: [], error } so the
+// caller can tell the user which archives could not be inspected.
 async function listZipEntries(filePath) {
   let fh;
   try {
     fh = await fsp.open(filePath, 'r');
     const { size } = await fh.stat();
-    if (!size) return null;
+    if (!size) return { entries: [], error: 'empty-zip' };
 
     const tailLen = Math.min(size, 65557); // 22 (EOCD) + 65535 max comment
     const tail = Buffer.alloc(tailLen);
@@ -69,12 +75,15 @@ async function listZipEntries(filePath) {
     for (let i = tail.length - 22; i >= 0; i--) {
       if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) { eocd = i; break; }
     }
-    if (eocd < 0) return null;
+    if (eocd < 0) return { entries: [], error: 'not-zip' };
 
     const entryCount = tail.readUInt16LE(eocd + 10);
     const cdSize = tail.readUInt32LE(eocd + 12);
     const cdOffset = tail.readUInt32LE(eocd + 16);
-    if (cdOffset === 0xffffffff || cdSize === 0xffffffff) return null; // ZIP64 unsupported
+    // ZIP64 markers: the real values live in a ZIP64 record we don't parse.
+    if (cdOffset === 0xffffffff || cdSize === 0xffffffff || entryCount === 0xffff) {
+      return { entries: [], error: 'zip64' };
+    }
 
     const cd = Buffer.alloc(cdSize);
     await fh.read(cd, 0, cdSize, cdOffset);
@@ -83,37 +92,44 @@ async function listZipEntries(filePath) {
     let euckr = null;
     try { euckr = new TextDecoder('euc-kr'); } catch (e) { /* ICU may lack euc-kr */ }
 
-    const names = [];
+    const entries = [];
     let p = 0;
     for (let i = 0; i < entryCount; i++) {
       if (p + 46 > cd.length || cd.readUInt32LE(p) !== 0x02014b50) break;
       const flags = cd.readUInt16LE(p + 8);
+      const uncompressed = cd.readUInt32LE(p + 24);
       const nameLen = cd.readUInt16LE(p + 28);
       const extraLen = cd.readUInt16LE(p + 30);
       const commentLen = cd.readUInt16LE(p + 32);
       const nameBuf = cd.subarray(p + 46, p + 46 + nameLen);
       const isUtf8 = (flags & 0x800) !== 0;
-      names.push((isUtf8 || !euckr) ? utf8.decode(nameBuf) : euckr.decode(nameBuf));
+      entries.push({
+        name: (isUtf8 || !euckr) ? utf8.decode(nameBuf) : euckr.decode(nameBuf),
+        size: uncompressed === 0xffffffff ? -1 : uncompressed,
+      });
       p += 46 + nameLen + extraLen + commentLen;
     }
-    return names;
+    return { entries };
   } catch (e) {
-    return null;
+    return { entries: [], error: 'unreadable' };
   } finally {
     if (fh) await fh.close().catch(() => {});
   }
 }
 
 // ---- Read all files under a folder (recursive) + expand zip filenames ----
+// Each file carries its byte size and mtime so the UI can flag 0-byte documents,
+// which otherwise count as "present" while being worthless.
 async function readFolder(dirPath) {
   const name = path.basename(dirPath);
   const files = [];
+  const issues = [];
 
   // Process directory entries concurrently (I/O-bound) instead of one-by-one.
   async function walk(cur, relPrefix) {
     let entries;
     try { entries = await fsp.readdir(cur, { withFileTypes: true }); }
-    catch (e) { return; }
+    catch (e) { issues.push({ path: relPrefix, reason: 'unreadable-dir' }); return; }
     const tasks = [];
     for (const ent of entries) {
       const full = path.join(cur, ent.name);
@@ -121,19 +137,26 @@ async function readFolder(dirPath) {
       if (ent.isDirectory()) {
         tasks.push(walk(full, rel));
       } else if (ent.isFile()) {
-        files.push({ name: ent.name, path: rel, abs: full });
+        // size/mtime are filled in by the concurrent stat below; -1 means "unknown".
+        const rec = { name: ent.name, path: rel, abs: full, size: -1, mtime: 0 };
+        files.push(rec);
+        tasks.push((async () => {
+          try { const st = await fsp.stat(full); rec.size = st.size; rec.mtime = st.mtimeMs; }
+          catch (e) { /* leave size -1 */ }
+        })());
         if (/\.zip$/i.test(ent.name)) {
           tasks.push((async () => {
-            const zipNames = await listZipEntries(full);
-            if (zipNames) {
-              for (const zn of zipNames) {
-                if (zn.endsWith('/')) continue;
-                const base = zn.split('/').pop();
-                // zip-internal file: abs points to the containing .zip on disk
-                if (base) files.push({ name: base, path: rel + '/' + zn, fromZip: true, abs: full });
-              }
+            const res = await listZipEntries(full);
+            if (res.error) { issues.push({ path: rel, reason: res.error }); return; }
+            for (const zn of res.entries) {
+              if (zn.name.endsWith('/')) continue;
+              const base = zn.name.split('/').pop();
+              // zip-internal file: abs points to the containing .zip on disk
+              if (base) files.push({ name: base, path: rel + '/' + zn.name, fromZip: true, abs: full, size: zn.size, mtime: 0 });
             }
           })());
+        } else if (UNSUPPORTED_ARCHIVE.test(ent.name)) {
+          issues.push({ path: rel, reason: 'unsupported-archive' });
         }
       }
     }
@@ -141,7 +164,7 @@ async function readFolder(dirPath) {
   }
 
   await walk(dirPath, name);
-  return { name, fullPath: dirPath, files };
+  return { name, fullPath: dirPath, files, issues };
 }
 
 async function pathExists(p) {
@@ -156,6 +179,18 @@ async function uniqueDest(dest) {
   let n = 1, candidate;
   do { candidate = path.join(dir, `${stem} (${n})${ext}`); n++; } while (await pathExists(candidate));
   return candidate;
+}
+
+// Strip everything Windows forbids in a filename so a rename can never escape
+// its directory or produce an unopenable file.
+function sanitizeName(raw) {
+  let s = String(raw || '')
+    .replace(/[\\/:*?"<>|]/g, '_')
+    .replace(/[\x00-\x1f]/g, '')
+    .trim()
+    .replace(/[. ]+$/, '');            // Windows drops trailing dots/spaces
+  if (/^\.+$/.test(s)) s = '';         // "." / ".." are not names
+  return s.slice(0, 200);
 }
 
 let win = null;
@@ -173,6 +208,12 @@ function createWindow() {
     },
   });
   win.loadFile('index.html');
+  // A file dropped outside the app's own drop handler would otherwise navigate
+  // the window away from the UI, which looks like a crash to the user.
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url !== win.webContents.getURL()) e.preventDefault();
+  });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   // Release the reference to the destroyed window so it can be garbage-collected
   // and window-all-closed fires cleanly.
   win.on('closed', () => { win = null; });
@@ -203,6 +244,23 @@ ipcMain.handle('pick-folders', async (evt, mode) => {
     folders = await Promise.all(res.filePaths.map(fp => readFolder(fp)));
   }
   return { canceled: false, folders };
+});
+
+// Add folders by absolute path (used by drag & drop and by session restore).
+// Non-directories are reported back so the UI can explain what was ignored.
+ipcMain.handle('add-paths', async (evt, paths) => {
+  const list = [...new Set((paths || []).filter(Boolean))];
+  const dirs = [];
+  const skipped = [];
+  for (const p of list) {
+    try {
+      const st = await fsp.stat(p);
+      if (st.isDirectory()) dirs.push(p);
+      else skipped.push(path.basename(p));
+    } catch (e) { skipped.push(path.basename(p)); }
+  }
+  const folders = await Promise.all(dirs.map(d => readFolder(d)));
+  return { folders, skipped };
 });
 
 // Open a folder (or reveal a file) in Windows Explorer.
@@ -272,9 +330,108 @@ ipcMain.handle('transfer-files', async (evt, payload) => {
   return { canceled: false, mode, destDir, ok, fail, skipped, errors };
 });
 
+// Rename files in place. items: [{ abs, newName }] — newName is a bare filename.
+ipcMain.handle('rename-files', async (evt, payload) => {
+  const items = (payload && payload.items || []).filter(it => it && it.abs && it.newName);
+  if (!items.length) return { canceled: true };
+
+  let ok = 0, fail = 0, skipped = 0;
+  const errors = [];
+  const dirs = new Set();
+  for (const it of items) {
+    try {
+      const dir = path.dirname(it.abs);
+      const safe = sanitizeName(it.newName);
+      if (!safe) { fail++; errors.push(path.basename(it.abs) + ': 새 이름이 비어 있습니다'); continue; }
+      const target = path.join(dir, safe);
+      if (path.resolve(target) === path.resolve(it.abs)) { skipped++; continue; }
+      const dest = await uniqueDest(target);
+      await fsp.rename(it.abs, dest);
+      dirs.add(dir);
+      ok++;
+    } catch (e) {
+      fail++;
+      errors.push(path.basename(it.abs) + ': ' + e.message);
+    }
+  }
+  notifyExplorer([...dirs]);
+  return { canceled: false, ok, fail, skipped, errors };
+});
+
 // Re-scan a folder (used to refresh the table after a move).
 ipcMain.handle('read-folder', async (evt, fullPath) => {
   try { return await readFolder(fullPath); } catch (e) { return null; }
+});
+
+// ---- Small JSON store in userData, so presets and the last session survive
+// restarts even though the app ships as a single portable .exe ----
+const STORE_KEYS = new Set(['presets', 'session']);
+function storePath(key) {
+  return STORE_KEYS.has(key) ? path.join(app.getPath('userData'), key + '.json') : null;
+}
+
+ipcMain.handle('store-get', async (evt, key) => {
+  const p = storePath(key);
+  if (!p) return null;
+  try { return JSON.parse(await fsp.readFile(p, 'utf8')); } catch (e) { return null; }
+});
+
+ipcMain.handle('store-set', async (evt, key, value) => {
+  const p = storePath(key);
+  if (!p) return false;
+  try {
+    await fsp.mkdir(path.dirname(p), { recursive: true });
+    await fsp.writeFile(p, JSON.stringify(value), 'utf8');
+    return true;
+  } catch (e) { return false; }
+});
+
+// Write arbitrary bytes to a user-chosen location (Excel/CSV export).
+ipcMain.handle('save-file', async (evt, payload) => {
+  const res = await dialog.showSaveDialog(win, {
+    title: '저장 위치 선택',
+    defaultPath: (payload && payload.defaultName) || 'export.xlsx',
+    filters: (payload && payload.filters) || undefined,
+  });
+  if (res.canceled || !res.filePath) return { canceled: true };
+  try {
+    await fsp.writeFile(res.filePath, Buffer.from(payload.data));
+    notifyExplorer([path.dirname(res.filePath)]);
+    return { canceled: false, filePath: res.filePath };
+  } catch (e) {
+    return { canceled: false, error: e.message };
+  }
+});
+
+// Keyword-set backup: write/read a JSON file the user picks, so sets can move
+// between PCs (userData does not travel with the portable .exe).
+ipcMain.handle('export-json', async (evt, payload) => {
+  const res = await dialog.showSaveDialog(win, {
+    title: '키워드 세트 내보내기',
+    defaultPath: (payload && payload.defaultName) || '키워드세트.json',
+    filters: [{ name: 'JSON', extensions: ['json'] }],
+  });
+  if (res.canceled || !res.filePath) return { canceled: true };
+  try {
+    await fsp.writeFile(res.filePath, JSON.stringify(payload && payload.data, null, 2), 'utf8');
+    return { canceled: false, filePath: res.filePath };
+  } catch (e) {
+    return { canceled: false, error: e.message };
+  }
+});
+
+ipcMain.handle('import-json', async () => {
+  const res = await dialog.showOpenDialog(win, {
+    title: '키워드 세트 가져오기',
+    filters: [{ name: 'JSON', extensions: ['json'] }],
+    properties: ['openFile'],
+  });
+  if (res.canceled || !res.filePaths.length) return { canceled: true };
+  try {
+    return { canceled: false, data: JSON.parse(await fsp.readFile(res.filePaths[0], 'utf8')) };
+  } catch (e) {
+    return { canceled: false, error: e.message };
+  }
 });
 
 app.whenReady().then(createWindow);

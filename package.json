@@ -17,7 +17,6 @@
   "build": {
     "appId": "com.doccheck.app",
     "productName": "DocCheck",
-    "compression": "store",
     "files": [
       "main.js",
       "preload.js",
