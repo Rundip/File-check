@@ -13,6 +13,9 @@ contextBridge.exposeInMainWorld('docCheck', {
   transferFiles: (payload) => ipcRenderer.invoke('transfer-files', payload),
   // rename files in place: { items: [{ abs, newName }] }
   renameFiles: (payload) => ipcRenderer.invoke('rename-files', payload),
+  // undo the last move/rename (one step)
+  getUndo: () => ipcRenderer.invoke('get-undo'),
+  undoLast: () => ipcRenderer.invoke('undo-last'),
   // re-scan a folder by absolute path (to refresh after a move)
   readFolder: (fullPath) => ipcRenderer.invoke('read-folder', fullPath),
   // tiny JSON store in userData: keys 'presets' | 'session'

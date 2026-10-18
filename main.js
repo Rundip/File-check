@@ -57,13 +57,38 @@ const DRAG_ICON = nativeImage.createFromDataURL(
 // documents in them were NOT checked, instead of silently counting as missing.
 const UNSUPPORTED_ARCHIVE = /\.(7z|rar|tar|gz|tgz|bz2|xz|alz|egg|iso)$/i;
 
+// Guard rails for a scan. Without them, picking a huge tree (or the drive root)
+// exhausts file handles — and a failed readdir silently drops a whole folder,
+// which shows up as documents being "없음". That is the worst failure this app
+// can have, so the scan is bounded instead.
+const MAX_CONCURRENT_IO = 48;   // open handles in flight
+const MAX_DEPTH = 24;           // protects against junction loops
+const MAX_FILES = 200000;       // beyond this the scan reports truncation
+
+// Run at most `max` async operations at a time. Only leaf I/O is queued here —
+// never a recursive walk — so a parent can't hold a slot while waiting on a
+// child and deadlock the queue.
+function createLimiter(max) {
+  let active = 0;
+  const queue = [];
+  const pump = () => {
+    while (active < max && queue.length) {
+      const job = queue.shift();
+      active++;
+      job.fn().then(job.resolve, job.reject).finally(() => { active--; pump(); });
+    }
+  };
+  return (fn) => new Promise((resolve, reject) => { queue.push({ fn, resolve, reject }); pump(); });
+}
+const limitIO = createLimiter(MAX_CONCURRENT_IO);
+
 // ---- Read filenames inside a .zip by parsing its central directory (no decompression) ----
 // Returns { entries: [{ name, size }] } on success, or { entries: [], error } so the
 // caller can tell the user which archives could not be inspected.
 async function listZipEntries(filePath) {
   let fh;
   try {
-    fh = await fsp.open(filePath, 'r');
+    fh = await limitIO(() => fsp.open(filePath, 'r'));
     const { size } = await fh.stat();
     if (!size) return { entries: [], error: 'empty-zip' };
 
@@ -125,25 +150,33 @@ async function readFolder(dirPath) {
   const files = [];
   const issues = [];
 
-  // Process directory entries concurrently (I/O-bound) instead of one-by-one.
-  async function walk(cur, relPrefix) {
+  let truncated = false;
+
+  // Process directory entries concurrently (I/O-bound) instead of one-by-one,
+  // but through limitIO so the whole scan never outruns the OS handle table.
+  async function walk(cur, relPrefix, depth) {
+    if (truncated) return;
+    if (depth > MAX_DEPTH) { issues.push({ path: relPrefix, reason: 'too-deep' }); return; }
     let entries;
-    try { entries = await fsp.readdir(cur, { withFileTypes: true }); }
+    try { entries = await limitIO(() => fsp.readdir(cur, { withFileTypes: true })); }
     catch (e) { issues.push({ path: relPrefix, reason: 'unreadable-dir' }); return; }
     const tasks = [];
     for (const ent of entries) {
+      if (files.length >= MAX_FILES) { truncated = true; break; }
       const full = path.join(cur, ent.name);
       const rel = relPrefix + '/' + ent.name;
+      // Dirent reports a junction/symlink as a link, not a directory, so loops
+      // are already excluded here; MAX_DEPTH covers anything exotic.
       if (ent.isDirectory()) {
-        tasks.push(walk(full, rel));
+        tasks.push(walk(full, rel, depth + 1));
       } else if (ent.isFile()) {
         // size/mtime are filled in by the concurrent stat below; -1 means "unknown".
         const rec = { name: ent.name, path: rel, abs: full, size: -1, mtime: 0 };
         files.push(rec);
-        tasks.push((async () => {
+        tasks.push(limitIO(async () => {
           try { const st = await fsp.stat(full); rec.size = st.size; rec.mtime = st.mtimeMs; }
           catch (e) { /* leave size -1 */ }
-        })());
+        }));
         if (/\.zip$/i.test(ent.name)) {
           tasks.push((async () => {
             const res = await listZipEntries(full);
@@ -163,7 +196,8 @@ async function readFolder(dirPath) {
     await Promise.all(tasks);
   }
 
-  await walk(dirPath, name);
+  await walk(dirPath, name, 1);
+  if (truncated) issues.push({ path: name, reason: 'truncated' });
   return { name, fullPath: dirPath, files, issues };
 }
 
@@ -219,6 +253,8 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
+// Choose folders only — the scan is a separate call so the renderer can show
+// progress for it without covering the native picker.
 ipcMain.handle('pick-folders', async (evt, mode) => {
   const properties = mode === 'subfolders'
     ? ['openDirectory']
@@ -228,22 +264,21 @@ ipcMain.handle('pick-folders', async (evt, mode) => {
     : '확인할 폴더 선택 (여러 개 가능)';
 
   const res = await dialog.showOpenDialog(win, { title, properties });
-  if (res.canceled || !res.filePaths.length) return { canceled: true, folders: [] };
+  if (res.canceled || !res.filePaths.length) return { canceled: true, paths: [] };
 
-  let folders = [];
-  if (mode === 'subfolders') {
-    const parent = res.filePaths[0];
-    let subdirs = [];
-    try {
-      subdirs = (await fsp.readdir(parent, { withFileTypes: true })).filter(e => e.isDirectory());
-    } catch (e) { /* ignore */ }
-    if (!subdirs.length) return { canceled: false, folders: [], note: 'no-subfolders' };
-    // Scan all subfolders in parallel for speed.
-    folders = await Promise.all(subdirs.map(d => readFolder(path.join(parent, d.name))));
-  } else {
-    folders = await Promise.all(res.filePaths.map(fp => readFolder(fp)));
+  if (mode !== 'subfolders') return { canceled: false, paths: res.filePaths };
+
+  const parent = res.filePaths[0];
+  let subdirs = [];
+  try {
+    subdirs = (await fsp.readdir(parent, { withFileTypes: true })).filter(e => e.isDirectory());
+  } catch (e) {
+    // Distinguish "nothing inside" from "couldn't look inside" — the old code
+    // reported a permission error as if the folder were empty.
+    return { canceled: false, paths: [], note: 'unreadable-parent', detail: e.message };
   }
-  return { canceled: false, folders };
+  if (!subdirs.length) return { canceled: false, paths: [], note: 'no-subfolders' };
+  return { canceled: false, paths: subdirs.map(d => path.join(parent, d.name)) };
 });
 
 // Add folders by absolute path (used by drag & drop and by session restore).
@@ -299,6 +334,7 @@ ipcMain.handle('transfer-files', async (evt, payload) => {
 
   let ok = 0, fail = 0, skipped = 0;
   const errors = [];
+  const moved = [];
   for (const src of list) {
     try {
       const base = path.basename(src);
@@ -315,6 +351,7 @@ ipcMain.handle('transfer-files', async (evt, payload) => {
       } else {
         await fsp.copyFile(src, dest);
       }
+      if (mode === 'move') moved.push({ from: src, to: dest });
       ok++;
     } catch (e) {
       fail++;
@@ -327,7 +364,11 @@ ipcMain.handle('transfer-files', async (evt, payload) => {
   if (mode === 'move') for (const src of list) dirsToNotify.push(path.dirname(src));
   notifyExplorer(dirsToNotify);
 
-  return { canceled: false, mode, destDir, ok, fail, skipped, errors };
+  // Only a move is offered as undoable. A copy leaves the originals in place,
+  // so "undoing" it would mean deleting files — not something to do on one click.
+  setUndo(moved.length ? { label: `파일 ${moved.length}개 이동`, items: moved } : null);
+
+  return { canceled: false, mode, destDir, ok, fail, skipped, errors, undoable: moved.length > 0 };
 });
 
 // Rename files in place. items: [{ abs, newName }] — newName is a bare filename.
@@ -338,6 +379,7 @@ ipcMain.handle('rename-files', async (evt, payload) => {
   let ok = 0, fail = 0, skipped = 0;
   const errors = [];
   const dirs = new Set();
+  const renamed = [];
   for (const it of items) {
     try {
       const dir = path.dirname(it.abs);
@@ -347,6 +389,7 @@ ipcMain.handle('rename-files', async (evt, payload) => {
       if (path.resolve(target) === path.resolve(it.abs)) { skipped++; continue; }
       const dest = await uniqueDest(target);
       await fsp.rename(it.abs, dest);
+      renamed.push({ from: it.abs, to: dest });
       dirs.add(dir);
       ok++;
     } catch (e) {
@@ -355,7 +398,44 @@ ipcMain.handle('rename-files', async (evt, payload) => {
     }
   }
   notifyExplorer([...dirs]);
-  return { canceled: false, ok, fail, skipped, errors };
+  setUndo(renamed.length ? { label: `파일 ${renamed.length}개 이름변경`, items: renamed } : null);
+  return { canceled: false, ok, fail, skipped, errors, undoable: renamed.length > 0 };
+});
+
+// ---- Undo for the last move / rename ----
+// These are the two operations that change files the user already had. Keeping
+// one step of undo turns a mis-typed rename pattern from a disaster into a click.
+let lastUndoable = null;        // { label, items: [{ from, to }] }
+function setUndo(op) { lastUndoable = op; }
+
+ipcMain.handle('get-undo', async () => (
+  lastUndoable ? { label: lastUndoable.label, count: lastUndoable.items.length } : null
+));
+
+ipcMain.handle('undo-last', async () => {
+  if (!lastUndoable) return { ok: 0, fail: 0, skipped: 0, errors: [], nothing: true };
+  const { items, label } = lastUndoable;
+  lastUndoable = null;          // consume it even if some steps fail
+
+  let ok = 0, fail = 0, skipped = 0;
+  const errors = [];
+  const dirs = new Set();
+  // Reverse order so a sequence that reused names unwinds cleanly.
+  for (const it of [...items].reverse()) {
+    try {
+      if (!(await pathExists(it.to))) { skipped++; continue; }   // already gone/moved on
+      const dest = await uniqueDest(it.from);                    // never clobber a new file
+      await fsp.rename(it.to, dest);
+      dirs.add(path.dirname(it.to));
+      dirs.add(path.dirname(it.from));
+      ok++;
+    } catch (e) {
+      fail++;
+      errors.push(path.basename(it.to) + ': ' + e.message);
+    }
+  }
+  notifyExplorer([...dirs]);
+  return { ok, fail, skipped, errors, label };
 });
 
 // Re-scan a folder (used to refresh the table after a move).
@@ -434,7 +514,19 @@ ipcMain.handle('import-json', async () => {
   }
 });
 
-app.whenReady().then(createWindow);
+// Only one copy of the app may run. Double-clicking the portable .exe again
+// would otherwise open a second window whose session writes fight the first's.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  });
+  app.whenReady().then(createWindow);
+}
 
 // When the last window is closed, quit the app. On Windows/Linux this must
 // terminate the whole process (no menu-bar-resident behaviour like macOS).

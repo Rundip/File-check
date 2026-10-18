@@ -682,6 +682,81 @@
     text-align: center;
   }
   .drop-overlay .do-sub { font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 6px; }
+
+  /* ===== Context-menu note ===== */
+  .ctx-note {
+    max-width: 280px;
+    padding: 8px 14px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #7a5410;
+    background: #fff8e6;
+    border-bottom: 1px solid var(--hairline-soft);
+  }
+  .ctx-note b { color: #5c3f0c; }
+
+  /* ===== Undo bar ===== */
+  .undo-bar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: var(--ink);
+    color: #fff;
+    border-radius: var(--r-sm);
+    padding: 11px 16px;
+    font-size: 13.5px;
+    margin-bottom: 16px;
+  }
+  .undo-bar .grow { flex: 1; }
+  .undo-bar b { color: #fff; }
+  .undo-bar button {
+    height: 34px; padding: 0 14px;
+    border-radius: var(--r-sm);
+    border: 1px solid rgba(255,255,255,0.35);
+    background: transparent; color: #fff;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+  }
+  .undo-bar button:hover { background: rgba(255,255,255,0.12); }
+  .undo-bar button.primary { background: #fff; color: var(--ink); border-color: #fff; }
+  .undo-bar button.primary:hover { background: #ececec; }
+  .undo-bar button:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ===== Scan progress ===== */
+  .busy-overlay {
+    position: fixed; inset: 0;
+    background: rgba(255,255,255,0.72);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 3500;
+    backdrop-filter: blur(2px);
+  }
+  .busy-card {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow);
+    padding: 26px 34px;
+    text-align: center;
+    min-width: 260px;
+  }
+  .busy-card .bc-title { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .busy-card .bc-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .busy-spinner {
+    width: 28px; height: 28px;
+    margin: 0 auto 14px;
+    border: 3px solid var(--hairline);
+    border-top-color: var(--primary);
+    border-radius: var(--r-full);
+    animation: busy-spin .8s linear infinite;
+  }
+  @keyframes busy-spin { to { transform: rotate(360deg); } }
+
+  /* ===== Keyword reorder ===== */
+  .chip .mv {
+    border: none; background: none; cursor: pointer;
+    color: var(--muted-soft); font-size: 12px; line-height: 1;
+    padding: 2px 3px; border-radius: 4px;
+  }
+  .chip .mv:hover { background: var(--surface-strong); color: var(--ink); }
+  .chip .mv:disabled { opacity: .25; cursor: default; background: none; }
 </style>
 </head>
 <body>
@@ -803,6 +878,8 @@
     <button class="btn-mini" id="rescanBtn" title="디스크를 다시 읽어 표를 갱신합니다 (F5)">↻ 다시 검사</button>
   </div>
 
+  <div id="undoHost"></div>
+
   <!-- 결과 -->
   <section>
     <div class="results-head">
@@ -830,6 +907,14 @@
   <div class="do-inner">
     폴더를 여기에 놓으세요
     <div class="do-sub">여러 폴더를 한 번에 끌어다 놓을 수 있습니다.</div>
+  </div>
+</div>
+
+<div class="busy-overlay" id="busyOverlay" style="display:none">
+  <div class="busy-card">
+    <div class="busy-spinner"></div>
+    <div class="bc-title" id="busyTitle">폴더를 읽는 중…</div>
+    <div class="bc-sub" id="busySub">파일이 많으면 시간이 걸릴 수 있습니다.</div>
   </div>
 </div>
 
@@ -883,7 +968,8 @@
         if (parts.length < 3) { looseCount++; continue; } // skip loose files in the parent
         key = parts[1]; name = parts[1]; path = parts.slice(1).join('/');
       }
-      addEntry(key, name, { name: f.name, path });
+      // size -1 = unknown, so tooltips read "크기 알 수 없음" instead of "NaN MB".
+      addEntry(key, name, { name: f.name, path, size: f.size, mtime: 0 });
       if (includeZip && /\.zip$/i.test(f.name)) {
         zipJobs.push({ file: f, key, name, basePath: path });
       }
@@ -911,6 +997,8 @@
               name: base,
               path: job.basePath + '/' + entryName,
               fromZip: true,
+              size: -1,
+              mtime: 0,
             });
           }
         } catch (err) { /* unreadable / unsupported archive — skip */ }
@@ -1095,11 +1183,23 @@
     saveSession();
   }
 
+  // Keyword order is the column order of the table and of every export, so it
+  // has to be changeable without deleting and retyping the whole set.
+  function moveKeyword(kw, delta) {
+    const i = state.keywords.indexOf(kw);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= state.keywords.length) return;
+    [state.keywords[i], state.keywords[j]] = [state.keywords[j], state.keywords[i]];
+    renderKeywords();
+    renderResults();
+    saveSession();
+  }
+
   function renderKeywords() {
     const wrap = $('kwChips');
     wrap.innerHTML = '';
     $('kwEmpty').style.display = state.keywords.length ? 'none' : 'block';
-    for (const kw of state.keywords) {
+    state.keywords.forEach((kw, i) => {
       const k = parseKeyword(kw);
       const chip = document.createElement('span');
       chip.className = 'chip' + (k.valid ? '' : ' invalid');
@@ -1108,10 +1208,17 @@
       if (k.excludes.length) badges += `<span class="kw-badge excl" title="제외: ${escapeHtml(k.excludes.join(', '))}">제외 ${k.excludes.length}</span>`;
       if (k.exts.length) badges += `<span class="kw-badge ext" title="확장자 제한: ${escapeHtml(k.exts.join(', '))}">.${escapeHtml(k.exts.join('/'))}</span>`;
       chip.title = k.valid ? kw : '검색어가 없습니다. 제외어(-)만으로는 검사할 수 없습니다.';
-      chip.innerHTML = `<span>${escapeHtml(k.label)}</span>${badges}<button class="x" title="삭제">✕</button>`;
+      chip.innerHTML =
+        `<button class="mv" data-d="-1" title="왼쪽으로"${i === 0 ? ' disabled' : ''}>◀</button>` +
+        `<span>${escapeHtml(k.label)}</span>${badges}` +
+        `<button class="mv" data-d="1" title="오른쪽으로"${i === state.keywords.length - 1 ? ' disabled' : ''}>▶</button>` +
+        `<button class="x" title="삭제">✕</button>`;
       chip.querySelector('.x').addEventListener('click', () => removeKeyword(kw));
+      chip.querySelectorAll('.mv').forEach(b => {
+        b.addEventListener('click', () => { if (!b.disabled) moveKeyword(kw, +b.dataset.d); });
+      });
       wrap.appendChild(chip);
-    }
+    });
   }
 
   // ===== options =====
@@ -1278,13 +1385,58 @@
     return [...set];
   }
 
+  // Split the selection into real files and .zip archives that were only picked
+  // because something INSIDE them matched. Moving such a cell moves the whole
+  // archive, which is not what the checkmark led the user to expect — so the
+  // two kinds have to be counted and warned about separately.
+  function classifySelection() {
+    const real = new Set();
+    const zips = new Map();   // archive path -> how many inner entries matched
+    for (const key of selection) {
+      const m = cellMatrix[key];
+      if (!m) continue;
+      for (const f of m.files) {
+        if (!f.abs) continue;
+        if (f.fromZip) zips.set(f.abs, (zips.get(f.abs) || 0) + 1);
+        else real.add(f.abs);
+      }
+    }
+    // A .zip whose own filename matched is a normal file, not just a container.
+    for (const abs of real) zips.delete(abs);
+    const zipList = [...zips.keys()];
+    return {
+      real: [...real],
+      zips: zipList,
+      zipEntries: [...zips.values()].reduce((a, b) => a + b, 0),
+      zipNames: zipList.map(p => p.split(/[\\/]/).pop()),
+    };
+  }
+
+  // Shown before a move/copy that would carry whole archives along.
+  function confirmZipTransfer(mode, info) {
+    const verb = mode === 'move' ? '이동' : '복사';
+    const names = info.zipNames.slice(0, 5).map(n => '  · ' + n).join('\n');
+    const more = info.zipNames.length > 5 ? `\n  … 외 ${info.zipNames.length - 5}개` : '';
+    return confirm(
+      `선택 항목에 압축파일 ${info.zips.length}개가 포함되어 있습니다.\n\n` +
+      `압축 안의 서류 ${info.zipEntries}건이 조건에 맞아 선택됐지만, ` +
+      `압축을 풀 수는 없으므로 ${verb}되는 것은 압축파일 전체입니다.\n\n${names}${more}\n\n` +
+      (info.real.length ? `일반 파일 ${info.real.length}개도 함께 ${verb}됩니다.\n\n` : '') +
+      `계속할까요?`
+    );
+  }
+
   function updateSelInfo() {
     const el = document.getElementById('selInfo');
     if (!el) return;
     const n = collectSelectedAbs().length;
     if (n > 0) {
+      const info = classifySelection();
+      const zipWarn = info.zips.length
+        ? ` <span style="color:#b26a00">⚠️ 압축파일 ${info.zips.length}개 포함 — 통째로 옮겨집니다.</span>`
+        : '';
       el.style.display = 'flex';
-      el.innerHTML = `<span><b>${n}</b>개 파일 선택됨 — <b>마우스 우클릭</b>으로 이동·복사를 선택하세요. (탐색기로 드래그하면 복사됩니다.)</span><button id="selClear">선택 해제</button>`;
+      el.innerHTML = `<span><b>${n}</b>개 파일 선택됨 — <b>마우스 우클릭</b>으로 이동·복사를 선택하세요. (탐색기로 드래그하면 복사됩니다.)${zipWarn}</span><button id="selClear">선택 해제</button>`;
       const c = document.getElementById('selClear');
       if (c) c.onclick = () => { selection.clear(); paintSelection(); };
     } else {
@@ -1314,6 +1466,58 @@
     paintSelection();
   }
 
+  // ===== Busy overlay =====
+  // Scanning happens in the main process, so the window still paints — but with
+  // no sign of work the app just looks frozen on a large folder.
+  let busyDepth = 0;
+  function setBusy(on, title, sub) {
+    busyDepth = Math.max(0, busyDepth + (on ? 1 : -1));
+    const el = $('busyOverlay');
+    if (busyDepth > 0) {
+      if (title) $('busyTitle').textContent = title;
+      $('busySub').textContent = sub || '파일이 많으면 시간이 걸릴 수 있습니다.';
+      el.style.display = 'flex';
+    } else {
+      el.style.display = 'none';
+    }
+  }
+  // Wrap any long main-process call so it always clears the overlay.
+  async function withBusy(title, sub, fn) {
+    setBusy(true, title, sub);
+    try { return await fn(); }
+    finally { setBusy(false); }
+  }
+
+  // ===== Undo bar (last move / rename) =====
+  async function refreshUndoBar() {
+    const host = $('undoHost');
+    if (!host || !window.docCheck) return;
+    let info = null;
+    try { info = await window.docCheck.getUndo(); } catch (e) { /* no undo */ }
+    if (!info) { host.innerHTML = ''; return; }
+    host.innerHTML = `<div class="undo-bar">
+      <span>방금 <b>${escapeHtml(info.label)}</b> 했습니다. 잘못했다면 되돌릴 수 있습니다.</span>
+      <span class="grow"></span>
+      <button id="undoDismiss">닫기</button>
+      <button class="primary" id="undoGo">↩ 되돌리기</button>
+    </div>`;
+    host.querySelector('#undoDismiss').addEventListener('click', () => { host.innerHTML = ''; });
+    host.querySelector('#undoGo').addEventListener('click', async () => {
+      const btn = host.querySelector('#undoGo');
+      btn.disabled = true; btn.textContent = '되돌리는 중…';
+      const res = await withBusy('되돌리는 중…', '파일을 원래 위치·이름으로 돌립니다.',
+        () => window.docCheck.undoLast());
+      host.innerHTML = '';
+      if (!res || res.nothing) { showToast('되돌릴 작업이 없습니다.', true); return; }
+      const parts = [`되돌림 ${res.ok}개`];
+      if (res.skipped) parts.push(`건너뜀 ${res.skipped}개(이미 없음)`);
+      if (res.fail) parts.push(`실패 ${res.fail}개`);
+      showToast(parts.join(' · '), !!res.fail);
+      if (res.errors && res.errors.length) showErrorList(`되돌리기 중 ${res.fail}개 실패`, res.errors);
+      await rescanAllFolders();
+    });
+  }
+
   // Re-scan all tracked folders — after a move/copy/rename, and from the
   // "다시 검사" button when files were added outside the app.
   let rescanning = false;
@@ -1324,7 +1528,9 @@
     if (btn) { btn.disabled = true; btn.textContent = '↻ 검사 중…'; }
     try {
       const targets = state.folders.filter(f => f.fullPath);
-      const results = await Promise.all(targets.map(f => window.docCheck.readFolder(f.fullPath)));
+      const results = await withBusy(
+        `폴더 ${targets.length}개를 다시 읽는 중…`, '변경된 파일을 반영하고 있습니다.',
+        () => Promise.all(targets.map(f => window.docCheck.readFolder(f.fullPath))));
       let gone = 0;
       targets.forEach((f, i) => {
         const u = results[i];
@@ -1348,15 +1554,35 @@
   async function transferSelected(mode) {
     const files = collectSelectedAbs();
     if (!files.length) return;
+    const info = classifySelection();
+    if (info.zips.length && !confirmZipTransfer(mode, info)) return;
+
     const res = await window.docCheck.transferFiles({ mode, files });
     if (!res || res.canceled) return;
-    let msg = (mode === 'move' ? '이동' : '복사') + ' 완료: ' + res.ok + '개';
-    if (res.skipped) msg += ' · 건너뜀 ' + res.skipped + '개(같은 위치)';
-    if (res.fail) msg += ' · 실패 ' + res.fail + '개';
-    msg += '\n대상 폴더: ' + res.destDir;
-    if (res.errors && res.errors.length) msg += '\n\n오류:\n' + res.errors.slice(0, 10).join('\n');
-    alert(msg);
+
+    const verb = mode === 'move' ? '이동' : '복사';
+    const parts = [`${verb} 완료 ${res.ok}개`];
+    if (res.skipped) parts.push(`건너뜀 ${res.skipped}개(같은 위치)`);
+    if (res.fail) parts.push(`실패 ${res.fail}개`);
+    showToast(parts.join(' · ') + ' → ' + res.destDir, !!res.fail);
+    if (res.errors && res.errors.length) {
+      showErrorList(`${verb} 중 ${res.fail}개 실패`, res.errors);
+    }
+    await refreshUndoBar();
     await rescanAllFolders();
+  }
+
+  // Replaces the old blocking alert() for error detail: scrollable, dismissible,
+  // and it doesn't freeze the window behind a native modal.
+  function showErrorList(title, errors) {
+    openModal(title,
+      `<p style="margin:0 0 10px; color:var(--muted)">아래 파일은 처리하지 못했습니다.</p>
+       <div class="rn-preview"><table><tbody>${
+         errors.map(e => `<tr><td>${escapeHtml(e)}</td></tr>`).join('')
+       }</tbody></table></div>`,
+      `<span class="grow"></span><button class="btn-primary" id="elClose">확인</button>`);
+    const b = document.getElementById('elClose');
+    if (b) b.addEventListener('click', closeModal);
   }
 
   // ===== Right-click context menu (move / copy) =====
@@ -1369,8 +1595,15 @@
     ctxEl = document.createElement('div');
     ctxEl.className = 'ctx-menu';
     const renameable = collectSelectedRenameTargets().length;
+    const info = classifySelection();
+    const head = info.zips.length
+      ? `일반 파일 ${info.real.length}개 · <span style="color:#b26a00">압축파일 ${info.zips.length}개</span>`
+      : `${n}개 파일 선택됨`;
+    const zipNote = info.zips.length
+      ? `<div class="ctx-note">압축 안의 서류 ${info.zipEntries}건 때문에 선택됐습니다. 이동·복사하면 <b>압축파일 통째로</b> 옮겨집니다.</div>`
+      : '';
     ctxEl.innerHTML = `
-      <div class="ctx-head">${n}개 파일 선택됨</div>
+      <div class="ctx-head">${head}</div>${zipNote}
       <button class="ctx-item" data-act="move"><span class="ci">➡️</span> 다른 폴더로 <b>이동</b>…</button>
       <button class="ctx-item" data-act="copy"><span class="ci">📄</span> 다른 폴더로 <b>복사</b>…</button>
       <button class="ctx-item" data-act="rename"${renameable ? '' : ' disabled style="opacity:.45;cursor:not-allowed"'}>
@@ -1452,6 +1685,8 @@
     'empty-zip': '0바이트 빈 압축파일입니다',
     'unsupported-archive': '지원하지 않는 압축 형식입니다 (.zip만 내부를 읽습니다)',
     'unreadable-dir': '폴더를 읽을 수 없습니다 (권한 확인 필요)',
+    'too-deep': '폴더 깊이가 너무 깊어 더 내려가지 않았습니다 (24단계 초과)',
+    'truncated': '파일이 너무 많아 20만 개까지만 검사했습니다. 더 좁은 폴더를 선택하세요',
   };
 
   // Archives we could not look inside are the one failure mode the user cannot
@@ -1669,6 +1904,7 @@
     state.keywords = [...preset.keywords];
     renderKeywords();
     renderResults();
+    saveSession();   // otherwise a loaded set is lost on the next launch
     showPresetMsg(`"${name}" 세트를 불러왔습니다.`);
   }
 
@@ -2115,7 +2351,10 @@ ${cols}
       const dot = p.file.name.lastIndexOf('.');
       const stem = dot > 0 ? p.file.name.slice(0, dot) : p.file.name;
       const ext = dot > 0 ? p.file.name.slice(dot + 1) : '';
-      const gkey = p.folder.name + '\u0000' + p.keyword;
+      // Group by the real directory, not the display name: a recursive scan can
+      // match several subfolders, and two different folders can share a name.
+      const dir = p.file.abs.slice(0, Math.max(p.file.abs.lastIndexOf('\\'), p.file.abs.lastIndexOf('/')));
+      const gkey = dir + '\u0000' + p.keyword;
       const idx = (counters.get(gkey) || 0) + 1;
       counters.set(gkey, idx);
       const newName = applyPattern(pattern, {
@@ -2124,7 +2363,7 @@ ${cols}
         stem, ext,
         index: String(idx),
       }).trim();
-      return { abs: p.file.abs, oldName: p.file.name, newName, folder: p.folder.name };
+      return { abs: p.file.abs, dir, oldName: p.file.name, newName, folder: p.folder.name };
     });
   }
 
@@ -2166,7 +2405,7 @@ ${cols}
       const byDir = new Map();
       let clashes = 0;
       for (const t of targets) {
-        const k = t.folder + '\u0000' + t.newName;
+        const k = t.dir + '\u0000' + t.newName;
         byDir.set(k, (byDir.get(k) || 0) + 1);
       }
       for (const v of byDir.values()) if (v > 1) clashes += v - 1;
@@ -2200,11 +2439,12 @@ ${cols}
       closeModal();
       const res = await window.docCheck.renameFiles({ items: items.map(t => ({ abs: t.abs, newName: t.newName })) });
       if (!res || res.canceled) return;
-      let msg = `이름변경 완료: ${res.ok}개`;
-      if (res.skipped) msg += ` · 건너뜀 ${res.skipped}개`;
-      if (res.fail) msg += ` · 실패 ${res.fail}개`;
-      showToast(msg, !!res.fail);
-      if (res.errors && res.errors.length) alert('오류:\n' + res.errors.slice(0, 10).join('\n'));
+      const parts = [`이름변경 완료 ${res.ok}개`];
+      if (res.skipped) parts.push(`건너뜀 ${res.skipped}개`);
+      if (res.fail) parts.push(`실패 ${res.fail}개`);
+      showToast(parts.join(' · '), !!res.fail);
+      if (res.errors && res.errors.length) showErrorList(`이름변경 중 ${res.fail}개 실패`, res.errors);
+      await refreshUndoBar();
       await rescanAllFolders();
     });
 
@@ -2225,18 +2465,41 @@ ${cols}
     const ids = ['addFolderBtn', 'addSubFoldersBtn'];
     ids.forEach(id => { $(id).disabled = true; });
     try {
+      // Picking and scanning are separate calls, so the progress overlay goes up
+      // only after the native dialog closes — never on top of it.
       const res = await window.docCheck.pickFolders(mode);
       if (res.canceled) return;
-      if (res.note === 'no-subfolders') {
-        alert('선택한 폴더 안에 하위 폴더가 없습니다.\n"폴더 선택"으로 폴더들을 직접 고르세요.');
+      if (res.note === 'unreadable-parent') {
+        showToast('그 폴더를 읽을 수 없습니다. 권한을 확인하세요.', true);
         return;
       }
-      addScannedFolders(res.folders);
+      if (res.note === 'no-subfolders') {
+        showToast('선택한 폴더 안에 하위 폴더가 없습니다. "폴더 선택"으로 직접 고르세요.', true);
+        return;
+      }
+      await scanAndAdd(res.paths);
     } catch (e) {
-      alert('폴더를 읽는 중 오류가 발생했습니다: ' + e.message);
+      showToast('폴더를 읽는 중 오류가 발생했습니다: ' + e.message, true);
     } finally {
       ids.forEach(id => { $(id).disabled = false; });
     }
+  }
+
+  // One place where paths become scanned folders, with progress shown.
+  async function scanAndAdd(paths) {
+    const list = (paths || []).filter(Boolean);
+    if (!list.length) return 0;
+    const res = await withBusy(
+      list.length > 1 ? `폴더 ${list.length}개를 읽는 중…` : '폴더를 읽는 중…',
+      '파일이 많으면 시간이 걸릴 수 있습니다.',
+      () => window.docCheck.addPaths(list));
+    const { added, dup } = addScannedFolders(res.folders);
+    const parts = [];
+    if (added) parts.push(`폴더 ${added}개 추가`);
+    if (dup) parts.push(`이미 있는 폴더 ${dup}개 건너뜀`);
+    if (res.skipped && res.skipped.length) parts.push(`폴더가 아닌 항목 ${res.skipped.length}개 무시`);
+    if (parts.length) showToast(parts.join(' · '), !added);
+    return added;
   }
 
   // Merge freshly scanned folders into state, skipping ones already listed so a
@@ -2254,8 +2517,7 @@ ${cols}
     renderFolders();
     renderResults();
     saveSession();
-    if (dup) showToast(`이미 추가된 폴더 ${dup}개는 건너뛰었습니다.`);
-    return added;
+    return { added, dup };   // the caller composes one message
   }
 
   if (window.docCheck) {
@@ -2292,7 +2554,19 @@ ${cols}
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     if (e.key === 'F5') { e.preventDefault(); rescanAllFolders(true); return; }
     if (typing || modalEl) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('folderSearch').focus(); $('folderSearch').select(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      $('folderSearch').focus(); $('folderSearch').select();
+      return;
+    }
+    // Ctrl+A selects every matched cell in the table (not the page text).
+    if (interactive && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      const keys = Object.keys(cellMatrix);
+      if (!keys.length) return;
+      e.preventDefault();
+      selection = new Set(keys);
+      paintSelection();
+    }
   });
 
   // ===== Drag & drop folders onto the window =====
@@ -2325,13 +2599,7 @@ ${cols}
         .map(f => window.docCheck.getPathForFile(f))
         .filter(Boolean);
       if (!paths.length) return;
-      const res = await window.docCheck.addPaths(paths);
-      const added = addScannedFolders(res.folders);
-      if (res.skipped && res.skipped.length) {
-        showToast(`폴더가 아닌 항목 ${res.skipped.length}개는 무시했습니다.`, true);
-      } else if (added) {
-        showToast(`폴더 ${added}개를 추가했습니다.`);
-      }
+      await scanAndAdd(paths);
     });
   }
 
@@ -2377,9 +2645,11 @@ ${cols}
         });
         state.keywords = (session.keywords || []).filter(k => parseKeyword(k).valid);
         renderKeywords();
-        const res = await window.docCheck.addPaths(session.folders || []);
-        const added = addScannedFolders(res.folders);
-        const missing = (session.folders || []).length - added;
+        const wanted = (session.folders || []).length;
+        const res = await withBusy(`폴더 ${wanted}개를 읽는 중…`, '이전 작업을 복원하고 있습니다.',
+          () => window.docCheck.addPaths(session.folders || []));
+        const { added } = addScannedFolders(res.folders);
+        const missing = wanted - added;
         bar.remove();
         showToast(missing > 0
           ? `복원했습니다. ${missing}개 폴더는 찾을 수 없습니다.`
