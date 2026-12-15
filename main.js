@@ -170,13 +170,11 @@ async function readFolder(dirPath) {
       if (ent.isDirectory()) {
         tasks.push(walk(full, rel, depth + 1));
       } else if (ent.isFile()) {
-        // size/mtime are filled in by the concurrent stat below; -1 means "unknown".
-        const rec = { name: ent.name, path: rel, abs: full, size: -1, mtime: 0 };
-        files.push(rec);
-        tasks.push(limitIO(async () => {
-          try { const st = await fsp.stat(full); rec.size = st.size; rec.mtime = st.mtimeMs; }
-          catch (e) { /* leave size -1 */ }
-        }));
+        // No stat here. Reading the directory costs almost nothing; asking the
+        // filesystem for each file's size costs ~12x more, and only the handful
+        // of files that end up matching a keyword ever need it. The renderer
+        // fills those in afterwards via 'stat-files'. -1 means "not looked up".
+        files.push({ name: ent.name, path: rel, abs: full, size: -1 });
         if (/\.zip$/i.test(ent.name)) {
           tasks.push((async () => {
             const res = await listZipEntries(full);
@@ -185,7 +183,8 @@ async function readFolder(dirPath) {
               if (zn.name.endsWith('/')) continue;
               const base = zn.name.split('/').pop();
               // zip-internal file: abs points to the containing .zip on disk
-              if (base) files.push({ name: base, path: rel + '/' + zn.name, fromZip: true, abs: full, size: zn.size, mtime: 0 });
+              // zip entries already carry their size in the archive index.
+              if (base) files.push({ name: base, path: rel + '/' + zn.name, fromZip: true, abs: full, size: zn.size });
             }
           })());
         } else if (UNSUPPORTED_ARCHIVE.test(ent.name)) {
@@ -235,6 +234,11 @@ function createWindow() {
     title: '필수 서류 체크 프로그램',
     icon: path.join(__dirname, 'build', 'icon.ico'),
     autoHideMenuBar: true,
+    // Show the window only once the first paint is ready. Otherwise Windows
+    // puts up an empty white frame for a second while Electron boots, which
+    // reads as the app being slow.
+    show: false,
+    backgroundColor: '#ffffff',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -242,6 +246,9 @@ function createWindow() {
     },
   });
   win.loadFile('index.html');
+  win.once('ready-to-show', () => { if (win) win.show(); });
+  // Safety net: if that event somehow never fires, don't leave a hidden window.
+  setTimeout(() => { if (win && !win.isVisible()) win.show(); }, 4000).unref();
   // A file dropped outside the app's own drop handler would otherwise navigate
   // the window away from the UI, which looks like a crash to the user.
   win.webContents.on('will-navigate', (e, url) => {
@@ -436,6 +443,19 @@ ipcMain.handle('undo-last', async () => {
   }
   notifyExplorer([...dirs]);
   return { ok, fail, skipped, errors, label };
+});
+
+// Look up sizes for specific files. The scan deliberately skips this, so the
+// renderer asks only for the files a keyword actually matched.
+// -2 means "looked up and failed" so the renderer stops retrying it.
+ipcMain.handle('stat-files', async (evt, paths) => {
+  const list = [...new Set((paths || []).filter(Boolean))].slice(0, 50000);
+  const out = {};
+  await Promise.all(list.map(p => limitIO(async () => {
+    try { out[p] = (await fsp.stat(p)).size; }
+    catch (e) { out[p] = -2; }
+  })));
+  return out;
 });
 
 // Re-scan a folder (used to refresh the table after a move).

@@ -7,7 +7,8 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win portable",
+    "dist:setup": "electron-builder --win nsis"
   },
   "devDependencies": {
     "@electron/packager": "^20.0.1",
@@ -30,6 +31,16 @@
     },
     "portable": {
       "artifactName": "필수서류체크.exe"
+    },
+    "nsis": {
+      "artifactName": "필수서류체크_설치.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "필수 서류 체크",
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false
     }
   }
 }

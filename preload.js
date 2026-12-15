@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('docCheck', {
   undoLast: () => ipcRenderer.invoke('undo-last'),
   // re-scan a folder by absolute path (to refresh after a move)
   readFolder: (fullPath) => ipcRenderer.invoke('read-folder', fullPath),
+  // sizes for matched files only — the scan skips stat for speed
+  statFiles: (paths) => ipcRenderer.invoke('stat-files', paths),
   // tiny JSON store in userData: keys 'presets' | 'session'
   storeGet: (key) => ipcRenderer.invoke('store-get', key),
   storeSet: (key, value) => ipcRenderer.invoke('store-set', key, value),

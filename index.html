@@ -1009,6 +1009,7 @@
     for (const g of Object.values(groups)) {
       state.folders.push({ id: state.nextFolderId++, name: g.name, files: g.files });
     }
+    bumpData();
     e.target.value = ''; // allow re-selecting same folder
     renderFolders();
     renderResults();
@@ -1060,6 +1061,7 @@
 
   function removeFolder(id) {
     state.folders = state.folders.filter(f => f.id !== id);
+    bumpData();
     renderFolders();
     renderResults();
     saveSession();
@@ -1132,10 +1134,30 @@
 
   // Fold away case and (optionally) the separators people type inconsistently,
   // so "사업자 등록증", "사업자_등록증" and "사업자등록증" all compare equal.
+  //
+  // This runs once per file per scan, so it is the hottest function in the app.
+  // ASCII — virtually every separator in practice — goes through a lookup table;
+  // anything above 127 falls back to the original character class, so exotic
+  // spaces (NBSP, 전각 공백 …) still behave exactly as before.
+  const STRIP_ASCII = new Uint8Array(128);
+  for (const c of [9, 10, 11, 12, 13, 32, 40, 41, 45, 46, 91, 93, 95, 123, 125, 126]) STRIP_ASCII[c] = 1;
+  const STRIP_HIGH = /[\s·・]/;
+
   function normalize(s, cs, loose) {
-    let t = cs ? String(s) : String(s).toLowerCase();
-    if (loose) t = t.replace(/[\s_\-.()\[\]{}·・~]/g, '');
-    return t;
+    const t = cs ? String(s) : String(s).toLowerCase();
+    if (!loose) return t;
+    const len = t.length;
+    let out = '', start = 0, i = 0;
+    for (; i < len; i++) {
+      const c = t.charCodeAt(i);
+      const drop = c < 128 ? STRIP_ASCII[c] : (STRIP_HIGH.test(t[i]) ? 1 : 0);
+      if (drop) {
+        if (i > start) out += t.slice(start, i);
+        start = i + 1;
+      }
+    }
+    if (start === 0) return t;                       // nothing stripped — no copy
+    return start < len ? out + t.slice(start) : out;
   }
 
   // ===== Keyword handling =====
@@ -1260,6 +1282,7 @@
     btn.style.color = '';
     state.folders = [];
     state.keywords = [];
+    bumpData();
     issuesDismissed = false;
     renderFolders();
     renderKeywords();
@@ -1289,55 +1312,125 @@
     };
   }
 
-  function matchInFolder(folder, keyword) {
-    const k = parseKeyword(keyword);
-    if (!k.valid) return [];
-    const aliases = k.aliases.map(a => normalize(a, opts.cs, opts.loose)).filter(Boolean);
-    const excludes = k.excludes.map(a => normalize(a, opts.cs, opts.loose)).filter(Boolean);
-    const matches = [];
-    for (const file of folder.files) {
-      if (file.fromZip && !opts.includeZip) continue;
-      if (!opts.recursive && !file.fromZip) {
-        // only files directly in the folder root: path = folderName/file.name (one slash)
-        const depth = (file.path.match(/\//g) || []).length;
-        if (depth > 1) continue;
-      }
-      if (k.exts.length) {
-        const dot = file.name.lastIndexOf('.');
-        if (dot < 0) continue;
-        if (!k.exts.includes(file.name.slice(dot + 1).toLowerCase())) continue;
-      }
-      const name = normalize(file.name, opts.cs, opts.loose);
-      if (!aliases.some(a => name.includes(a))) continue;
-      if (excludes.some(x => name.includes(x))) continue;
-      matches.push(file);
+  // Everything about a file that matching needs, computed once per scan+option
+  // change instead of once per keyword. Normalising a filename is the single
+  // most expensive step, and the old code repeated it for every column.
+  // Parallel arrays rather than one object per file: at a few hundred thousand
+  // files the per-object overhead alone would cost more than the data.
+  function prepareFolder(folder) {
+    const key = (opts.cs ? 'C' : 'c') + (opts.loose ? 'L' : 'l');
+    if (folder._prep && folder._prepKey === key && folder._prepFiles === folder.files) return folder._prep;
+    const files = folder.files;
+    const n = files.length;
+    const norm = new Array(n);
+    const depth = new Uint16Array(n);
+    for (let i = 0; i < n; i++) {
+      const f = files[i];
+      norm[i] = normalize(f.name, opts.cs, opts.loose);
+      const p = f.path;
+      let d = 0;
+      for (let j = 0; j < p.length; j++) if (p.charCodeAt(j) === 47) d++;   // '/'
+      depth[i] = d > 65535 ? 65535 : d;
     }
-    return matches; // [] when none
+    const prep = { files, norm, depth };
+    folder._prep = prep;
+    folder._prepKey = key;
+    folder._prepFiles = files;
+    return prep;
   }
 
-  // Single source of truth for the table, the exports and the missing-list.
-  // Previously render and export each re-implemented the same loop.
-  function computeRows() {
-    syncOptions();
-    const total = state.keywords.length;
-    return state.folders.map(folder => {
-      let found = 0, dupCount = 0, suspectCount = 0;
-      const cells = state.keywords.map(kw => {
-        const matched = matchInFolder(folder, kw);
-        const absList = [...new Set(matched.map(f => f.abs).filter(Boolean))];
-        // Every match is a 0-byte file: present in name only, worthless in practice.
-        const suspect = matched.length > 0 && matched.every(f => f.size === 0);
-        if (matched.length) found++;
-        if (matched.length > 1) dupCount++;
-        if (suspect) suspectCount++;
-        return { kw, matched, absList, found: matched.length > 0, dup: matched.length > 1, suspect };
-      });
+  // The keyword side of the same idea: parse and normalise each column once.
+  function prepareKeywords() {
+    return state.keywords.map(kw => {
+      const k = parseKeyword(kw);
       return {
-        folder, cells, found, total,
-        complete: total > 0 && found === total,
-        dupCount, suspectCount,
+        kw,
+        valid: k.valid,
+        aliases: k.aliases.map(a => normalize(a, opts.cs, opts.loose)).filter(Boolean),
+        excludes: k.excludes.map(a => normalize(a, opts.cs, opts.loose)).filter(Boolean),
+        exts: k.exts,
       };
     });
+  }
+
+  // Match one prepared folder against one prepared keyword. Single matching
+  // implementation — computeRows is the only caller in the app, and the tests
+  // drive it through there too.
+  function matchPrepared(prep, k) {
+    const out = [];
+    if (!k.valid) return out;
+    const { files, norm, depth } = prep;
+    const nAlias = k.aliases.length, nExcl = k.excludes.length, nExt = k.exts.length;
+    const includeZip = opts.includeZip, recursive = opts.recursive;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (f.fromZip && !includeZip) continue;
+      if (!recursive && !f.fromZip && depth[i] > 1) continue;
+      const n = norm[i];
+      // Alias test first: it rejects almost everything, and the extension of a
+      // filename is only worth computing for the few keywords that restrict it.
+      let hit = false;
+      for (let a = 0; a < nAlias; a++) if (n.includes(k.aliases[a])) { hit = true; break; }
+      if (!hit) continue;
+      let bad = false;
+      for (let x = 0; x < nExcl; x++) if (n.includes(k.excludes[x])) { bad = true; break; }
+      if (bad) continue;
+      if (nExt) {
+        // dot < 0 (not dot <= 0): a leading-dot name like ".pdf" has always
+        // counted as that extension, and changing it would quietly reclassify files.
+        const nm = f.name, dot = nm.lastIndexOf('.');
+        if (dot < 0 || k.exts.indexOf(nm.slice(dot + 1).toLowerCase()) < 0) continue;
+      }
+      out.push(f);
+    }
+    return out;
+  }
+
+  // Bumped whenever folders or their files change, so the row cache below knows
+  // when its answer is stale.
+  let dataVersion = 0;
+  function bumpData() { dataVersion++; }
+
+  let rowsCache = null, rowsCacheKey = '';
+
+  // Single source of truth for the table, the exports and the missing-list.
+  // Cached: filtering, sorting, searching and exporting all reuse one result,
+  // because none of them can change which files match.
+  function computeRows() {
+    syncOptions();
+    const key = dataVersion + '|' + (opts.cs ? 1 : 0) + (opts.recursive ? 1 : 0) +
+      (opts.includeZip ? 1 : 0) + (opts.loose ? 1 : 0) + '|' + state.keywords.join('\u0001');
+    if (rowsCache && rowsCacheKey === key) return rowsCache;
+
+    const K = prepareKeywords();
+    const total = state.keywords.length;
+    const rows = state.folders.map(folder => {
+      const items = prepareFolder(folder);
+      let found = 0, dupCount = 0, suspectCount = 0;
+      const cells = new Array(K.length);
+      for (let c = 0; c < K.length; c++) {
+        const matched = matchPrepared(items, K[c]);
+        let absList = [], suspect = false;
+        if (matched.length) {
+          found++;
+          if (matched.length > 1) dupCount++;
+          const seen = new Set();
+          suspect = true;
+          for (let i = 0; i < matched.length; i++) {
+            const m = matched[i];
+            if (m.abs && !seen.has(m.abs)) { seen.add(m.abs); absList.push(m.abs); }
+            if (m.size !== 0) suspect = false;      // 0-byte only: present in name alone
+          }
+          if (suspect) suspectCount++;
+        }
+        cells[c] = { kw: K[c].kw, matched, absList, found: matched.length > 0, dup: matched.length > 1, suspect };
+      }
+      return { folder, cells, found, total, complete: total > 0 && found === total, dupCount, suspectCount };
+    });
+
+    rowsCache = rows;
+    rowsCacheKey = key;
+    return rows;
   }
 
   // Apply the search / filter / sort controls to the computed rows.
@@ -1429,9 +1522,11 @@
   function updateSelInfo() {
     const el = document.getElementById('selInfo');
     if (!el) return;
-    const n = collectSelectedAbs().length;
+    // One walk of the selection, not two: this runs on every mouse move while
+    // the user is rubber-band selecting.
+    const info = classifySelection();
+    const n = info.real.length + info.zips.length;
     if (n > 0) {
-      const info = classifySelection();
       const zipWarn = info.zips.length
         ? ` <span style="color:#b26a00">⚠️ 압축파일 ${info.zips.length}개 포함 — 통째로 옮겨집니다.</span>`
         : '';
@@ -1445,12 +1540,17 @@
     }
   }
 
+  // Cached by wireResults: re-querying 3,000 cells on every mouse move during a
+  // drag was pure waste, since the table does not change while dragging.
+  let selectableCells = [];
+
   function paintSelection() {
-    document.querySelectorAll('#results td.selectable').forEach(td => {
-      const on = selection.has(rcKey(td.dataset.r, td.dataset.c));
+    for (let i = 0; i < selectableCells.length; i++) {
+      const td = selectableCells[i];
+      const on = selection.has(td.dataset.r + ':' + td.dataset.c);
       td.classList.toggle('selected', on);
       td.draggable = on && !banding;
-    });
+    }
     updateSelInfo();
   }
 
@@ -1537,6 +1637,7 @@
         if (u) { f.files = u.files; f.issues = u.issues || []; }
         else { gone++; }
       });
+      bumpData();
       issuesDismissed = false;
       renderFolders();
       renderResults();
@@ -1641,8 +1742,10 @@
   }
 
   function wireResults() {
+    selectableCells = [];
     if (!interactive) return;
-    document.querySelectorAll('#results td.selectable').forEach(td => {
+    selectableCells = [...document.querySelectorAll('#results td.selectable')];
+    selectableCells.forEach(td => {
       td.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
         const key = rcKey(td.dataset.r, td.dataset.c);
@@ -1743,6 +1846,7 @@
     if (!rows.length) {
       container.innerHTML = html + `<div class="results-empty">조건에 맞는 폴더가 없습니다. 검색어나 필터를 해제해 보세요.</div>`;
       wireIssueBar();
+      scheduleSizeFill();   // filtered-out rows still need their sizes for exports
       return;
     }
 
@@ -1793,6 +1897,54 @@
     container.innerHTML = html;
     wireIssueBar();
     wireResults();
+    scheduleSizeFill();
+  }
+
+  // ===== Lazy file sizes =====
+  // Scanning skips stat entirely (it was 92% of the scan time). The only files
+  // whose size matters are the ones a keyword matched — the 0바이트 warning and
+  // the tooltips — so they are looked up here, after the table is already up.
+  let sizeFillPending = false;
+  function scheduleSizeFill() {
+    if (!interactive || sizeFillPending) return;
+    sizeFillPending = true;
+    setTimeout(async () => {
+      sizeFillPending = false;
+      try { await fillMatchedSizes(); } catch (e) { /* sizes stay unknown */ }
+    }, 0);
+  }
+
+  async function fillMatchedSizes() {
+    const rows = computeRows();
+    const need = [];
+    const seen = new Set();
+    for (const r of rows) {
+      for (const c of r.cells) {
+        for (const f of c.matched) {
+          // zip entries already know their size; -2 means we tried and failed
+          if (f.size !== -1 || f.fromZip || !f.abs || seen.has(f.abs)) continue;
+          seen.add(f.abs);
+          need.push(f.abs);
+        }
+      }
+    }
+    if (!need.length) return;
+
+    const sizes = await window.docCheck.statFiles(need);
+    if (!sizes) return;
+    let changed = 0;
+    for (const r of rows) {
+      for (const c of r.cells) {
+        for (const f of c.matched) {
+          const s = sizes[f.abs];
+          if (s !== undefined && f.size === -1) { f.size = s; changed++; }
+        }
+      }
+    }
+    if (!changed) return;
+    // suspect flags and tooltips are derived from size, so recompute and redraw
+    bumpData();
+    renderResults();
   }
 
   function wireIssueBar() {
@@ -2513,6 +2665,7 @@ ${cols}
       state.folders.push({ id: state.nextFolderId++, name: f.name, files: f.files, fullPath: f.fullPath, issues: f.issues || [] });
       added++;
     }
+    bumpData();
     issuesDismissed = false;
     renderFolders();
     renderResults();
