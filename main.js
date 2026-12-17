@@ -238,7 +238,7 @@ function createWindow() {
     // puts up an empty white frame for a second while Electron boots, which
     // reads as the app being slow.
     show: false,
-    backgroundColor: '#f6f8f7',
+    backgroundColor: '#dbe8e2',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
