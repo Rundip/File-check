@@ -168,6 +168,9 @@ async function readFolder(dirPath) {
       // Dirent reports a junction/symlink as a link, not a directory, so loops
       // are already excluded here; MAX_DEPTH covers anything exotic.
       if (ent.isDirectory()) {
+        // A folder is an entry in its own right: keywords can ask for one
+        // (e.g. "사진:폴더"). size -3 marks it so nothing tries to stat it.
+        files.push({ name: ent.name, path: rel, abs: full, size: -3, isDir: true });
         tasks.push(walk(full, rel, depth + 1));
       } else if (ent.isFile()) {
         // No stat here. Reading the directory costs almost nothing; asking the
@@ -203,6 +206,31 @@ async function readFolder(dirPath) {
 async function pathExists(p) {
   try { await fsp.access(p); return true; } catch (e) { return false; }
 }
+
+async function isDirPath(p) {
+  try { return (await fsp.lstat(p)).isDirectory(); } catch (e) { return false; }
+}
+
+// Copy a file or a whole folder. Never overwrites: the caller picked a free name.
+async function copyPath(src, dest) {
+  if (await isDirPath(src)) await fsp.cp(src, dest, { recursive: true, errorOnExist: true, force: false });
+  else await fsp.copyFile(src, dest);
+}
+
+// Move a file or a whole folder. rename() handles both on one volume; across
+// volumes it fails with EXDEV, so copy first and only then drop the original.
+async function movePath(src, dest) {
+  try {
+    await fsp.rename(src, dest);
+    return;
+  } catch (e) {
+    if (e.code !== 'EXDEV') throw e;
+  }
+  await copyPath(src, dest);
+  if (!(await pathExists(dest))) throw new Error('복사본을 만들지 못해 원본을 그대로 두었습니다');
+  if (await isDirPath(src)) await fsp.rm(src, { recursive: true });
+  else await fsp.unlink(src);
+}
 // Return a non-colliding destination path: "name.ext" -> "name (1).ext" ...
 async function uniqueDest(dest) {
   if (!(await pathExists(dest))) return dest;
@@ -229,16 +257,19 @@ function sanitizeName(raw) {
 let win = null;
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280,
+    width: 1320,
     height: 900,
-    title: '필수 서류 체크 프로그램',
+    // Below this the sidebar + table layout stops being usable.
+    minWidth: 900,
+    minHeight: 560,
+    title: '필수 서류 체크',
     icon: path.join(__dirname, 'build', 'icon.ico'),
     autoHideMenuBar: true,
     // Show the window only once the first paint is ready. Otherwise Windows
     // puts up an empty white frame for a second while Electron boots, which
     // reads as the app being slow.
     show: false,
-    backgroundColor: '#dbe8e2',
+    backgroundColor: '#0b3d29',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -348,16 +379,8 @@ ipcMain.handle('transfer-files', async (evt, payload) => {
       const target = path.join(destDir, base);
       if (path.resolve(src) === path.resolve(target)) { skipped++; continue; } // same location
       const dest = await uniqueDest(target);
-      if (mode === 'move') {
-        try {
-          await fsp.rename(src, dest);
-        } catch (e) {
-          if (e.code === 'EXDEV') { await fsp.copyFile(src, dest); await fsp.unlink(src); }
-          else throw e;
-        }
-      } else {
-        await fsp.copyFile(src, dest);
-      }
+      if (mode === 'move') await movePath(src, dest);
+      else await copyPath(src, dest);
       if (mode === 'move') moved.push({ from: src, to: dest });
       ok++;
     } catch (e) {
@@ -373,7 +396,7 @@ ipcMain.handle('transfer-files', async (evt, payload) => {
 
   // Only a move is offered as undoable. A copy leaves the originals in place,
   // so "undoing" it would mean deleting files — not something to do on one click.
-  setUndo(moved.length ? { label: `파일 ${moved.length}개 이동`, items: moved } : null);
+  setUndo(moved.length ? { label: `${moved.length}개 이동`, items: moved } : null);
 
   return { canceled: false, mode, destDir, ok, fail, skipped, errors, undoable: moved.length > 0 };
 });
@@ -432,7 +455,7 @@ ipcMain.handle('undo-last', async () => {
     try {
       if (!(await pathExists(it.to))) { skipped++; continue; }   // already gone/moved on
       const dest = await uniqueDest(it.from);                    // never clobber a new file
-      await fsp.rename(it.to, dest);
+      await movePath(it.to, dest);
       dirs.add(path.dirname(it.to));
       dirs.add(path.dirname(it.from));
       ok++;

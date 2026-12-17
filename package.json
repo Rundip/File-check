@@ -22,7 +22,9 @@
       "main.js",
       "preload.js",
       "index.html",
-      "build/icon.ico"
+      "build/icon.ico",
+      "assets/PretendardVariable.woff2",
+      "assets/Pretendard-OFL.txt"
     ],
     "compression": "normal",
     "win": {
